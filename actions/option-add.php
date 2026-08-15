@@ -17,6 +17,7 @@ $title = trim((string) ($_POST['title'] ?? ''));
 $url = trim((string) ($_POST['url'] ?? ''));
 $price = trim((string) ($_POST['price_note'] ?? ''));
 $details = trim((string) ($_POST['details'] ?? ''));
+$travelMode = trim((string) ($_POST['travel_mode'] ?? ''));
 
 $trip = db_one('SELECT slug FROM trips WHERE id = ?', [$tripId]);
 $categories = tftc_categories();
@@ -45,8 +46,18 @@ if ($url !== '' && !preg_match('#^https?://#i', $url)) {
     exit;
 }
 
+if ($category === 'flights') {
+    if (!in_array($travelMode, ['driving', 'flying', 'other'], true)) {
+        flash_set('err', 'Pick driving, flying, or other.');
+        header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#flights');
+        exit;
+    }
+} else {
+    $travelMode = null;
+}
+
 db_insert(
-    'INSERT INTO options (trip_id, category, title, url, price_note, details, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO options (trip_id, category, title, url, price_note, details, created_by, travel_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [
         $tripId,
         $category,
@@ -55,6 +66,7 @@ db_insert(
         $price === '' ? null : substr($price, 0, 180),
         $details === '' ? null : substr($details, 0, 2000),
         $user['id'],
+        $travelMode,
     ]
 );
 

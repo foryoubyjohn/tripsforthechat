@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
     <div class="wrap narrow prose">
         <p>This site is private to the group. You join with an invite code from the chat. After that you can RSVP, add options, and vote.</p>
         <p><strong>Places to stay.</strong> Paste Airbnb links — one large house, or a few in the same neighborhood. Include bedrooms, sleep count, and the weekly price so people can compare without leaving the page.</p>
-        <p><strong>Flights, rides, and days.</strong> Same idea. A date window, a van quote, a park-day plan. If it needs a group decision, it belongs here.</p>
+        <p><strong>Getting there.</strong> On your RSVP, pick driving, flying, or something else, then fill in the details that matter — city, extra seats, airport, date window. The group can also add drive convoys or flight windows and vote on them. Getting around is separate: vans and cars once we are in Orlando.</p>
         <p><strong>Votes are not anonymous.</strong> You can see who liked what, the way you would in the chat. You can vote for more than one option in a category. An admin can mark the pick once the group has a winner.</p>
         <p>People who are not in the group chat can still come. Someone can count them on an RSVP, or they can join with the same invite code and vote for themselves.</p>
     </div>

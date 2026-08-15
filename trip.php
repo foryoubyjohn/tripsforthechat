@@ -117,6 +117,10 @@ require __DIR__ . '/includes/header.php';
                                 <?php if ($row['status'] !== 'not_going'): ?>
                                     <span><?= (int) $row['adults'] ?> adult<?= (int) $row['adults'] === 1 ? '' : 's' ?><?php if ((int) $row['kids'] > 0): ?>, <?= (int) $row['kids'] ?> kid<?= (int) $row['kids'] === 1 ? '' : 's' ?><?php endif; ?></span>
                                 <?php endif; ?>
+                                <?php $travel = tftc_travel_summary($row); ?>
+                                <?php if ($travel !== ''): ?>
+                                    <span><?= e($travel) ?></span>
+                                <?php endif; ?>
                                 <?php if (trim((string) $row['notes']) !== ''): ?>
                                     <em><?= e((string) $row['notes']) ?></em>
                                 <?php endif; ?>
@@ -151,8 +155,53 @@ require __DIR__ . '/includes/header.php';
                     <input type="number" name="kids" min="0" max="20" value="<?= e((string) ($mine['kids'] ?? '0')) ?>">
                 </label>
             </div>
+            <fieldset class="mode-block" data-mode-form>
+                <legend>How are you getting there?</legend>
+                <div class="choice-row">
+                    <?php foreach (tftc_travel_modes() as $value => $label): ?>
+                        <label class="chip">
+                            <input type="radio" name="travel_mode" value="<?= e($value) ?>" data-mode-select <?= (($mine['travel_mode'] ?? 'undecided') === $value) ? 'checked' : '' ?>>
+                            <span><?= e($label) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <div data-mode="driving"<?= (($mine['travel_mode'] ?? 'undecided') === 'driving') ? '' : ' hidden' ?>>
+                    <label>
+                        <span>Leaving from</span>
+                        <input type="text" name="travel_from" maxlength="120" placeholder="Montgomery" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_from'] ?? '') : '')) ?>">
+                    </label>
+                    <label>
+                        <span>Extra seats you can offer</span>
+                        <input type="number" name="travel_seats" min="0" max="20" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_seats'] ?? '0') : '0')) ?>">
+                    </label>
+                    <label>
+                        <span>Leave day or meetup</span>
+                        <input type="text" name="travel_detail" maxlength="240" placeholder="Thursday 7am, can stop in Dothan" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_detail'] ?? '') : '')) ?>">
+                    </label>
+                </div>
+                <div data-mode="flying"<?= (($mine['travel_mode'] ?? '') === 'flying') ? '' : ' hidden' ?>>
+                    <label>
+                        <span>Home airport</span>
+                        <input type="text" name="travel_from" maxlength="120" placeholder="BHM" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_from'] ?? '') : '')) ?>">
+                    </label>
+                    <label>
+                        <span>Date window or flight notes</span>
+                        <input type="text" name="travel_detail" maxlength="240" placeholder="Thu–Mon, open to Saturday return" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_detail'] ?? '') : '')) ?>">
+                    </label>
+                </div>
+                <div data-mode="other"<?= (($mine['travel_mode'] ?? '') === 'other') ? '' : ' hidden' ?>>
+                    <label>
+                        <span>What it is</span>
+                        <input type="text" name="travel_from" maxlength="120" placeholder="Amtrak, bus, ride with another household" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'other' ? ($mine['travel_from'] ?? '') : '')) ?>">
+                    </label>
+                    <label>
+                        <span>Details</span>
+                        <input type="text" name="travel_detail" maxlength="240" placeholder="Needs a Sanford pickup Friday afternoon" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'other' ? ($mine['travel_detail'] ?? '') : '')) ?>">
+                    </label>
+                </div>
+            </fieldset>
             <label>
-                <span>Notes</span>
+                <span>Other notes</span>
                 <input type="text" name="notes" maxlength="400" placeholder="Bringing parents, arriving Thursday…" value="<?= e((string) ($mine['notes'] ?? '')) ?>">
             </label>
             <button class="btn btn-primary" type="submit">Save RSVP</button>
@@ -182,6 +231,13 @@ require __DIR__ . '/includes/header.php';
                         </div>
                         <div class="option-body">
                             <h3><?= e($option['title']) ?></h3>
+                            <?php
+                            $optionMode = (string) ($option['travel_mode'] ?? '');
+                            $modeLabels = tftc_travel_modes();
+                            if ($key === 'flights' && isset($modeLabels[$optionMode]) && $optionMode !== 'undecided'):
+                            ?>
+                                <p class="mode-badge"><?= e($modeLabels[$optionMode]) ?></p>
+                            <?php endif; ?>
                             <?php if (trim((string) $option['price_note']) !== ''): ?>
                                 <p class="meta"><?= e((string) $option['price_note']) ?></p>
                             <?php endif; ?>
@@ -189,7 +245,13 @@ require __DIR__ . '/includes/header.php';
                                 <p><?= nl2br(e((string) $option['details'])) ?></p>
                             <?php endif; ?>
                             <?php if (!empty($option['url'])): ?>
-                                <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($meta['link_label']) ?></a></p>
+                                <?php
+                                $linkLabel = $meta['link_label'];
+                                if ($key === 'flights' && isset($meta['modes'][$optionMode]['link_label'])) {
+                                    $linkLabel = $meta['modes'][$optionMode]['link_label'];
+                                }
+                                ?>
+                                <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($linkLabel) ?></a></p>
                             <?php endif; ?>
                             <p class="meta">Added by <?= e((string) $option['author']) ?></p>
                             <?php if ($voters !== []): ?>
@@ -213,27 +275,58 @@ require __DIR__ . '/includes/header.php';
                     </article>
                 <?php endforeach; ?>
 
-                <form class="option-card add-card contact-form" method="post" action="/actions/option-add.php">
+                <form class="option-card add-card contact-form" method="post" action="/actions/option-add.php"<?= $key === 'flights' ? ' data-mode-form' : '' ?>>
                     <?= csrf_field() ?>
                     <input type="hidden" name="trip_id" value="<?= $tripId ?>">
                     <input type="hidden" name="category" value="<?= e($key) ?>">
                     <h3><?= e($meta['add']) ?></h3>
-                    <label>
-                        <span><?= e($meta['title']) ?></span>
-                        <input type="text" name="title" required maxlength="180" placeholder="<?= e($meta['title_ph']) ?>">
-                    </label>
-                    <label>
-                        <span><?= e($meta['url']) ?></span>
-                        <input type="url" name="url" maxlength="500" placeholder="<?= e($meta['url_ph']) ?>">
-                    </label>
-                    <label>
-                        <span><?= e($meta['facts']) ?></span>
-                        <input type="text" name="price_note" maxlength="180" placeholder="<?= e($meta['facts_ph']) ?>">
-                    </label>
-                    <label>
-                        <span><?= e($meta['why']) ?></span>
-                        <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($meta['why_ph']) ?>"></textarea>
-                    </label>
+                    <?php if ($key === 'flights'): ?>
+                        <label>
+                            <span>How people get there</span>
+                            <select name="travel_mode" data-mode-select required>
+                                <option value="driving">Driving</option>
+                                <option value="flying">Flying</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </label>
+                        <?php foreach ($meta['modes'] as $modeKey => $modeMeta): ?>
+                            <div data-mode="<?= e($modeKey) ?>"<?= $modeKey === 'driving' ? '' : ' hidden' ?>>
+                                <label>
+                                    <span><?= e($modeMeta['title']) ?></span>
+                                    <input type="text" name="title"<?= $modeKey === 'driving' ? ' required' : '' ?> maxlength="180" placeholder="<?= e($modeMeta['title_ph']) ?>">
+                                </label>
+                                <label>
+                                    <span><?= e($modeMeta['url']) ?></span>
+                                    <input type="url" name="url" maxlength="500" placeholder="<?= e($modeMeta['url_ph']) ?>">
+                                </label>
+                                <label>
+                                    <span><?= e($modeMeta['facts']) ?></span>
+                                    <input type="text" name="price_note" maxlength="180" placeholder="<?= e($modeMeta['facts_ph']) ?>">
+                                </label>
+                                <label>
+                                    <span><?= e($modeMeta['why']) ?></span>
+                                    <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($modeMeta['why_ph']) ?>"></textarea>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <label>
+                            <span><?= e($meta['title']) ?></span>
+                            <input type="text" name="title" required maxlength="180" placeholder="<?= e($meta['title_ph']) ?>">
+                        </label>
+                        <label>
+                            <span><?= e($meta['url']) ?></span>
+                            <input type="url" name="url" maxlength="500" placeholder="<?= e($meta['url_ph']) ?>">
+                        </label>
+                        <label>
+                            <span><?= e($meta['facts']) ?></span>
+                            <input type="text" name="price_note" maxlength="180" placeholder="<?= e($meta['facts_ph']) ?>">
+                        </label>
+                        <label>
+                            <span><?= e($meta['why']) ?></span>
+                            <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($meta['why_ph']) ?>"></textarea>
+                        </label>
+                    <?php endif; ?>
                     <button class="btn btn-primary" type="submit">Add option</button>
                 </form>
             </div>

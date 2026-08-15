@@ -72,22 +72,57 @@ function tftc_categories(): array
             'link_label' => 'Open listing',
         ],
         'flights' => [
-            'label' => 'Flights',
-            'hint' => 'Airports, date windows, and who can travel when.',
-            'add' => 'Add a flight option',
+            'label' => 'Getting there',
+            'hint' => 'How people get to Orlando: drive, fly, or something else.',
+            'add' => 'Add a way to get there',
             'title' => 'Route or date window',
             'title_ph' => 'MCO, Thu–Mon in March',
-            'url' => 'Flight search or fare link',
-            'url_ph' => 'https://www.google.com/travel/flights',
-            'facts' => 'Airline, times, ballpark fare',
-            'facts_ph' => 'Southwest · ~$280 round trip · lands 2:10pm',
-            'why' => 'Who this works for',
-            'why_ph' => 'Works for the Alabama crew. Avoids Sunday night departures.',
-            'link_label' => 'Open flight link',
+            'url' => 'Link',
+            'url_ph' => 'https://…',
+            'facts' => 'The numbers',
+            'facts_ph' => '',
+            'why' => 'Notes',
+            'why_ph' => '',
+            'link_label' => 'Open link',
+            'modes' => [
+                'driving' => [
+                    'title' => 'Who is driving, and from where',
+                    'title_ph' => 'Gayle convoy from Montgomery',
+                    'url' => 'Map or meetup link',
+                    'url_ph' => 'https://maps.google.com/…',
+                    'facts' => 'Seats and leave time',
+                    'facts_ph' => '5 extra seats · leave Thursday 7am',
+                    'why' => 'Who can ride along',
+                    'why_ph' => 'Room for two more households. Stopping in Dothan.',
+                    'link_label' => 'Open map',
+                ],
+                'flying' => [
+                    'title' => 'Route or date window',
+                    'title_ph' => 'BHM → MCO, Thu–Mon in March',
+                    'url' => 'Flight search or fare link',
+                    'url_ph' => 'https://www.google.com/travel/flights',
+                    'facts' => 'Airline, times, ballpark fare',
+                    'facts_ph' => 'Southwest · ~$280 round trip · lands 2:10pm',
+                    'why' => 'Who this works for',
+                    'why_ph' => 'Works for the Alabama crew. Avoids Sunday night departures.',
+                    'link_label' => 'Open flight link',
+                ],
+                'other' => [
+                    'title' => 'What it is',
+                    'title_ph' => 'Amtrak to Sanford, then a rental',
+                    'url' => 'Ticket or info link',
+                    'url_ph' => 'https://www.amtrak.com/…',
+                    'facts' => 'Cost and timing',
+                    'facts_ph' => '~$180 · 14 hours · arrives Friday',
+                    'why' => 'Why this one',
+                    'why_ph' => 'No one has to drive. Pickup needed in Sanford.',
+                    'link_label' => 'Open details',
+                ],
+            ],
         ],
         'transport' => [
             'label' => 'Getting around',
-            'hint' => 'Vans, rental cars, airport runs, who drives.',
+            'hint' => 'Once we are there: vans, rental cars, airport runs, who drives.',
             'add' => 'Add a ride option',
             'title' => 'Van, car, or airport plan',
             'title_ph' => 'Two 12-passenger vans from the airport',
@@ -114,4 +149,57 @@ function tftc_categories(): array
             'link_label' => 'Open details',
         ],
     ];
+}
+
+function tftc_travel_modes(): array
+{
+    return [
+        'driving' => 'Driving',
+        'flying' => 'Flying',
+        'other' => 'Other',
+        'undecided' => 'Not sure yet',
+    ];
+}
+
+function tftc_travel_summary(array $row): string
+{
+    $mode = (string) ($row['travel_mode'] ?? '');
+    $from = trim((string) ($row['travel_from'] ?? ''));
+    $detail = trim((string) ($row['travel_detail'] ?? ''));
+    $seats = (int) ($row['travel_seats'] ?? 0);
+
+    if ($mode === 'driving') {
+        $parts = ['Driving'];
+        if ($from !== '') {
+            $parts[] = 'from ' . $from;
+        }
+        if ($seats > 0) {
+            $parts[] = $seats . ' extra seat' . ($seats === 1 ? '' : 's');
+        }
+        if ($detail !== '') {
+            $parts[] = $detail;
+        }
+        return implode(' · ', $parts);
+    }
+    if ($mode === 'flying') {
+        $parts = ['Flying'];
+        if ($from !== '') {
+            $parts[] = 'out of ' . $from;
+        }
+        if ($detail !== '') {
+            $parts[] = $detail;
+        }
+        return implode(' · ', $parts);
+    }
+    if ($mode === 'other') {
+        $parts = [];
+        if ($from !== '') {
+            $parts[] = $from;
+        }
+        if ($detail !== '') {
+            $parts[] = $detail;
+        }
+        return $parts === [] ? 'Other' : implode(' · ', $parts);
+    }
+    return '';
 }

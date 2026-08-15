@@ -545,6 +545,36 @@ p {
   padding: 0.35rem 0.8rem;
 }
 
+.chip:has(input:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.mode-block {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.4rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.mode-block legend {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.mode-badge {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--paper-2);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

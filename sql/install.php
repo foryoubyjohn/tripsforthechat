@@ -17,6 +17,27 @@ if ($sql === false) {
 
 $pdo->exec($sql);
 
+$alters = [
+    'options' => [
+        'travel_mode' => 'travel_mode VARCHAR(20) NULL',
+    ],
+    'rsvps' => [
+        'travel_mode' => "travel_mode VARCHAR(20) NOT NULL DEFAULT 'undecided'",
+        'travel_from' => 'travel_from VARCHAR(120) NULL',
+        'travel_seats' => 'travel_seats TINYINT UNSIGNED NOT NULL DEFAULT 0',
+        'travel_detail' => 'travel_detail VARCHAR(240) NULL',
+    ],
+];
+foreach ($alters as $table => $columns) {
+    foreach ($columns as $name => $definition) {
+        $safeName = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $name);
+        $exists = $pdo->query("SHOW COLUMNS FROM `{$table}` LIKE '{$safeName}'")->fetch();
+        if ($exists === false) {
+            $pdo->exec("ALTER TABLE `{$table}` ADD COLUMN {$definition}");
+        }
+    }
+}
+
 $invite = setting('invite_code');
 if ($invite === null || $invite === '') {
     $invite = 'CHAT-' . strtoupper(bin2hex(random_bytes(3)));
