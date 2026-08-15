@@ -73,7 +73,7 @@ function tftc_categories(): array
         ],
         'flights' => [
             'label' => 'Getting there',
-            'hint' => 'How people get to Orlando: drive, fly, or something else.',
+            'hint' => 'Most of the chat flies from New York. Florida folks are already there. Alabama drives.',
             'add' => 'Add a way to get there',
             'title' => 'Route or date window',
             'title_ph' => 'MCO, Thu–Mon in March',
@@ -122,7 +122,7 @@ function tftc_categories(): array
         ],
         'transport' => [
             'label' => 'Getting around',
-            'hint' => 'Once we are there: vans, rental cars, airport runs, who drives.',
+            'hint' => 'Airport pickups, house setup, and getting people around — especially the advanced party.',
             'add' => 'Add a ride option',
             'title' => 'Van, car, or airport plan',
             'title_ph' => 'Two 12-passenger vans from the airport',
@@ -154,10 +154,31 @@ function tftc_categories(): array
 function tftc_travel_modes(): array
 {
     return [
-        'driving' => 'Driving',
         'flying' => 'Flying',
+        'driving' => 'Driving',
+        'local' => 'Already in Florida',
         'other' => 'Other',
         'undecided' => 'Not sure yet',
+    ];
+}
+
+function tftc_home_bases(): array
+{
+    return [
+        'new_york' => ['Coming from New York', 'flying'],
+        'florida' => ['Already in Florida', 'local'],
+        'alabama' => ['Driving from Alabama', 'driving'],
+        'other' => ['Somewhere else', 'undecided'],
+        'undecided' => ['Not sure yet', 'undecided'],
+    ];
+}
+
+function tftc_advanced_roles(): array
+{
+    return [
+        'pickup' => 'Airport pickups',
+        'setup' => 'House setup',
+        'shuttle' => 'Getting people around',
     ];
 }
 
@@ -191,6 +212,9 @@ function tftc_travel_summary(array $row): string
         }
         return implode(' · ', $parts);
     }
+    if ($mode === 'local') {
+        return 'Already in Florida';
+    }
     if ($mode === 'other') {
         $parts = [];
         if ($from !== '') {
@@ -202,4 +226,28 @@ function tftc_travel_summary(array $row): string
         return $parts === [] ? 'Other' : implode(' · ', $parts);
     }
     return '';
+}
+
+function tftc_home_base_label(array $row): string
+{
+    $bases = tftc_home_bases();
+    $key = (string) ($row['home_base'] ?? '');
+    return $bases[$key][0] ?? '';
+}
+
+function tftc_advanced_role_labels(array $row): array
+{
+    $raw = trim((string) ($row['advanced_roles'] ?? ''));
+    if ($raw === '') {
+        return [];
+    }
+    $wanted = array_filter(explode(',', $raw));
+    $labels = tftc_advanced_roles();
+    $out = [];
+    foreach ($wanted as $key) {
+        if (isset($labels[$key])) {
+            $out[] = $labels[$key];
+        }
+    }
+    return $out;
 }

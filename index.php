@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
         <div class="hero-copy">
             <p class="eyebrow">The group chat trip desk</p>
             <h1>Plan the next one together. Then vote.</h1>
-            <p class="lede">Three of us and our families just did SeaWorld and Universal. Next year we want more of the chat, their families, and maybe a few extras — in one big house or a few Airbnbs on the same street.</p>
+            <p class="lede">Most of the chat is coming from New York. Some of us already live in Florida. Alabama drives in. Next year we want the bigger crew in one neighborhood — and an advanced party there early for airport pickups and setup.</p>
             <div class="hero-actions">
                 <a class="btn btn-primary" href="/join">Join with the invite code</a>
                 <a class="btn btn-ghost" href="/login">Log in</a>
@@ -44,7 +44,7 @@ require __DIR__ . '/includes/header.php';
         </div>
         <ol class="rules">
             <li><strong>Invite only.</strong> The code lives in the group chat. Family and extras can join with it too.</li>
-            <li><strong>RSVP with headcount.</strong> Say if you are in, and how many adults and kids you are bringing.</li>
+            <li><strong>RSVP with headcount.</strong> Say if you are in, where you are coming from, and whether you can be on the advanced party.</li>
             <li><strong>Vote on real options.</strong> Whoever finds a listing or a flight window can add it. Everyone else votes.</li>
         </ol>
     </div>

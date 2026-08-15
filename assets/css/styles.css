@@ -536,6 +536,12 @@ p {
   gap: 0.5rem;
 }
 
+.choice-row legend {
+  font-weight: 600;
+  width: 100%;
+  margin-bottom: 0.35rem;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

@@ -37,6 +37,11 @@ foreach ($going as $row) {
     $adults += (int) $row['adults'];
     $kids += (int) $row['kids'];
 }
+$advance = array_values(array_filter($rsvps, static fn($r) => (int) ($r['advanced_party'] ?? 0) === 1 && $r['status'] !== 'not_going'));
+$needPickup = array_values(array_filter($rsvps, static fn($r) => (int) ($r['needs_pickup'] ?? 0) === 1 && $r['status'] !== 'not_going'));
+$fromNy = count(array_filter($rsvps, static fn($r) => ($r['home_base'] ?? '') === 'new_york' && $r['status'] !== 'not_going'));
+$fromFl = count(array_filter($rsvps, static fn($r) => ($r['home_base'] ?? '') === 'florida' && $r['status'] !== 'not_going'));
+$fromAl = count(array_filter($rsvps, static fn($r) => ($r['home_base'] ?? '') === 'alabama' && $r['status'] !== 'not_going'));
 
 $options = db_all(
     'SELECT o.*, u.name AS author,
@@ -104,6 +109,7 @@ require __DIR__ . '/includes/header.php';
         <div class="panel">
             <h2>Who’s in</h2>
             <p class="meta"><?= count($going) ?> households going · <?= count($maybe) ?> maybe · <?= $adults + $kids ?> people if the going list holds (<?= $adults ?> adults, <?= $kids ?> kids)</p>
+            <p class="meta"><?= $fromNy ?> from New York · <?= $fromFl ?> already in Florida · <?= $fromAl ?> from Alabama</p>
             <?php if ($going === [] && $maybe === [] && $out === []): ?>
                 <p>Nobody has RSVP’d yet. Be the first.</p>
             <?php endif; ?>
@@ -117,9 +123,19 @@ require __DIR__ . '/includes/header.php';
                                 <?php if ($row['status'] !== 'not_going'): ?>
                                     <span><?= (int) $row['adults'] ?> adult<?= (int) $row['adults'] === 1 ? '' : 's' ?><?php if ((int) $row['kids'] > 0): ?>, <?= (int) $row['kids'] ?> kid<?= (int) $row['kids'] === 1 ? '' : 's' ?><?php endif; ?></span>
                                 <?php endif; ?>
+                                <?php $base = tftc_home_base_label($row); ?>
+                                <?php if ($base !== '' && ($row['home_base'] ?? '') !== 'undecided'): ?>
+                                    <span><?= e($base) ?></span>
+                                <?php endif; ?>
                                 <?php $travel = tftc_travel_summary($row); ?>
                                 <?php if ($travel !== ''): ?>
                                     <span><?= e($travel) ?></span>
+                                <?php endif; ?>
+                                <?php if ((int) ($row['advanced_party'] ?? 0) === 1): ?>
+                                    <span>Advanced party<?php $roles = tftc_advanced_role_labels($row); ?><?php if ($roles !== []): ?> · <?= e(implode(', ', $roles)) ?><?php endif; ?><?php if (trim((string) ($row['arrive_label'] ?? '')) !== ''): ?> · <?= e((string) $row['arrive_label']) ?><?php endif; ?></span>
+                                <?php endif; ?>
+                                <?php if ((int) ($row['needs_pickup'] ?? 0) === 1): ?>
+                                    <span>Needs an airport pickup</span>
                                 <?php endif; ?>
                                 <?php if (trim((string) $row['notes']) !== ''): ?>
                                     <em><?= e((string) $row['notes']) ?></em>
@@ -131,11 +147,20 @@ require __DIR__ . '/includes/header.php';
             <?php endforeach; ?>
         </div>
 
-        <form class="panel contact-form" method="post" action="/actions/rsvp.php">
+        <form class="panel contact-form" method="post" action="/actions/rsvp.php" data-mode-form>
             <?= csrf_field() ?>
             <input type="hidden" name="trip_id" value="<?= $tripId ?>">
             <h2>Your RSVP</h2>
             <p class="meta">Count yourself, your family, and anyone you are bringing who is not in the chat.</p>
+            <fieldset class="choice-row">
+                <legend>Where are you coming from?</legend>
+                <?php foreach (tftc_home_bases() as $value => $info): ?>
+                    <label class="chip">
+                        <input type="radio" name="home_base" value="<?= e($value) ?>" data-suggest-mode="<?= e($info[1]) ?>" <?= (($mine['home_base'] ?? 'undecided') === $value) ? 'checked' : '' ?>>
+                        <span><?= e($info[0]) ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </fieldset>
             <fieldset class="choice-row">
                 <legend class="sr-only">Are you in?</legend>
                 <?php foreach (['going' => 'Going', 'maybe' => 'Maybe', 'not_going' => 'Can’t'] as $value => $label): ?>
@@ -155,7 +180,7 @@ require __DIR__ . '/includes/header.php';
                     <input type="number" name="kids" min="0" max="20" value="<?= e((string) ($mine['kids'] ?? '0')) ?>">
                 </label>
             </div>
-            <fieldset class="mode-block" data-mode-form>
+            <fieldset class="mode-block">
                 <legend>How are you getting there?</legend>
                 <div class="choice-row">
                     <?php foreach (tftc_travel_modes() as $value => $label): ?>
@@ -182,12 +207,15 @@ require __DIR__ . '/includes/header.php';
                 <div data-mode="flying"<?= (($mine['travel_mode'] ?? '') === 'flying') ? '' : ' hidden' ?>>
                     <label>
                         <span>Home airport</span>
-                        <input type="text" name="travel_from" maxlength="120" placeholder="BHM" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_from'] ?? '') : '')) ?>">
+                        <input type="text" name="travel_from" maxlength="120" placeholder="JFK, LGA, or EWR" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_from'] ?? '') : '')) ?>">
                     </label>
                     <label>
                         <span>Date window or flight notes</span>
                         <input type="text" name="travel_detail" maxlength="240" placeholder="Thu–Mon, open to Saturday return" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_detail'] ?? '') : '')) ?>">
                     </label>
+                </div>
+                <div data-mode="local"<?= (($mine['travel_mode'] ?? '') === 'local') ? '' : ' hidden' ?>>
+                    <p class="meta">You’re already in Florida. Mark if you can help the advanced party with pickups or getting people around.</p>
                 </div>
                 <div data-mode="other"<?= (($mine['travel_mode'] ?? '') === 'other') ? '' : ' hidden' ?>>
                     <label>
@@ -200,12 +228,79 @@ require __DIR__ . '/includes/header.php';
                     </label>
                 </div>
             </fieldset>
+            <label class="chip">
+                <input type="checkbox" name="needs_pickup" value="1" <?= ((int) ($mine['needs_pickup'] ?? 0) === 1) ? 'checked' : '' ?>>
+                <span>I need a ride from the airport</span>
+            </label>
+            <label class="chip">
+                <input type="checkbox" name="advanced_party" value="1" data-toggle-target="advanced-fields" <?= ((int) ($mine['advanced_party'] ?? 0) === 1) ? 'checked' : '' ?>>
+                <span>I’ll be on the advanced party</span>
+            </label>
+            <div id="advanced-fields"<?= ((int) ($mine['advanced_party'] ?? 0) === 1) ? '' : ' hidden' ?>>
+                <p class="meta">There early to pick people up, set the house up, and get people around.</p>
+                <div class="choice-row">
+                    <?php
+                    $myRoles = array_filter(explode(',', (string) ($mine['advanced_roles'] ?? '')));
+                    foreach (tftc_advanced_roles() as $role => $label):
+                    ?>
+                        <label class="chip">
+                            <input type="checkbox" name="advanced_roles[]" value="<?= e($role) ?>" <?= in_array($role, $myRoles, true) ? 'checked' : '' ?>>
+                            <span><?= e($label) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <label>
+                    <span>When do you get there?</span>
+                    <input type="text" name="arrive_label" maxlength="120" placeholder="Day before, Wednesday afternoon" value="<?= e((string) ($mine['arrive_label'] ?? '')) ?>">
+                </label>
+            </div>
             <label>
                 <span>Other notes</span>
                 <input type="text" name="notes" maxlength="400" placeholder="Bringing parents, arriving Thursday…" value="<?= e((string) ($mine['notes'] ?? '')) ?>">
             </label>
             <button class="btn btn-primary" type="submit">Save RSVP</button>
         </form>
+    </div>
+</section>
+
+<section class="section">
+    <div class="wrap board-grid">
+        <div class="panel">
+            <h2>Advanced party</h2>
+            <p class="meta">There early to pick people up from MCO, set the house up, and get people around.</p>
+            <?php if ($advance === []): ?>
+                <p>Nobody has signed up yet. If you can arrive early, mark it on your RSVP.</p>
+            <?php else: ?>
+                <ul class="people">
+                    <?php foreach ($advance as $row): ?>
+                        <li>
+                            <strong><?= e($row['name']) ?></strong>
+                            <?php $roles = tftc_advanced_role_labels($row); ?>
+                            <?php if ($roles !== []): ?><span><?= e(implode(', ', $roles)) ?></span><?php endif; ?>
+                            <?php if (trim((string) ($row['arrive_label'] ?? '')) !== ''): ?><span><?= e((string) $row['arrive_label']) ?></span><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+        <div class="panel">
+            <h2>Need a pickup</h2>
+            <p class="meta">New York flights into MCO, and anyone else who wants a ride from the airport.</p>
+            <?php if ($needPickup === []): ?>
+                <p>Nobody has asked for a pickup yet.</p>
+            <?php else: ?>
+                <ul class="people">
+                    <?php foreach ($needPickup as $row): ?>
+                        <li>
+                            <strong><?= e($row['name']) ?></strong>
+                            <?php $travel = tftc_travel_summary($row); ?>
+                            <?php if ($travel !== ''): ?><span><?= e($travel) ?></span><?php endif; ?>
+                            <span><?= (int) $row['adults'] + (int) $row['kids'] ?> people</span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
     </div>
 </section>
 

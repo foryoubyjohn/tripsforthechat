@@ -27,6 +27,11 @@ $alters = [
         'travel_from' => 'travel_from VARCHAR(120) NULL',
         'travel_seats' => 'travel_seats TINYINT UNSIGNED NOT NULL DEFAULT 0',
         'travel_detail' => 'travel_detail VARCHAR(240) NULL',
+        'home_base' => "home_base VARCHAR(20) NOT NULL DEFAULT 'undecided'",
+        'needs_pickup' => 'needs_pickup TINYINT(1) NOT NULL DEFAULT 0',
+        'advanced_party' => 'advanced_party TINYINT(1) NOT NULL DEFAULT 0',
+        'advanced_roles' => 'advanced_roles VARCHAR(180) NULL',
+        'arrive_label' => 'arrive_label VARCHAR(120) NULL',
     ],
 ];
 foreach ($alters as $table => $columns) {
@@ -45,6 +50,7 @@ if ($invite === null || $invite === '') {
     db_query('INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', ['invite_code', $invite]);
 }
 
+$tripSummary = 'Most of the chat is coming from New York. Some of us already live in Florida. Alabama drives in. We want one neighborhood — a big Airbnb or a few houses on the same street — and an advanced party there early to pick people up from the airport, set the house up, and get everyone around.';
 $trip = db_one('SELECT id FROM trips WHERE slug = ?', ['orlando-2027']);
 if ($trip === null) {
     db_insert(
@@ -54,10 +60,12 @@ if ($trip === null) {
             'Orlando again — bigger crew',
             'Orlando, Florida',
             'Next year',
-            'Three of us and our families just did SeaWorld and Universal. Next year we want more of the group chat, their families, and maybe a few people who are not in the chat. Looking at one large Airbnb (8–9 bedrooms) or a few houses in the same neighborhood so everyone stays close.',
+            $tripSummary,
             'planning',
         ]
     );
+} else {
+    db_query('UPDATE trips SET summary = ? WHERE slug = ?', [$tripSummary, 'orlando-2027']);
 }
 
 echo "Install complete.\n";

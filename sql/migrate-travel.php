@@ -19,6 +19,11 @@ $alters = [
         'travel_from' => 'travel_from VARCHAR(120) NULL',
         'travel_seats' => 'travel_seats TINYINT UNSIGNED NOT NULL DEFAULT 0',
         'travel_detail' => 'travel_detail VARCHAR(240) NULL',
+        'home_base' => "home_base VARCHAR(20) NOT NULL DEFAULT 'undecided'",
+        'needs_pickup' => 'needs_pickup TINYINT(1) NOT NULL DEFAULT 0',
+        'advanced_party' => 'advanced_party TINYINT(1) NOT NULL DEFAULT 0',
+        'advanced_roles' => 'advanced_roles VARCHAR(180) NULL',
+        'arrive_label' => 'arrive_label VARCHAR(120) NULL',
     ],
 ];
 

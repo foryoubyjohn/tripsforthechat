@@ -47,4 +47,34 @@
     });
     update();
   });
+
+  document.querySelectorAll("[data-suggest-mode]").forEach(function (el) {
+    el.addEventListener("change", function () {
+      if (!el.checked) {
+        return;
+      }
+      var suggested = el.getAttribute("data-suggest-mode");
+      var form = el.form;
+      if (!form || !suggested) {
+        return;
+      }
+      var radio = form.querySelector('[name="travel_mode"][value="' + suggested + '"]');
+      if (radio) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change"));
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-toggle-target]").forEach(function (el) {
+    var target = document.getElementById(el.getAttribute("data-toggle-target"));
+    if (!target) {
+      return;
+    }
+    var sync = function () {
+      target.hidden = !el.checked;
+    };
+    el.addEventListener("change", sync);
+    sync();
+  });
 })();
