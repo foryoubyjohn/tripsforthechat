@@ -1,0 +1,24 @@
+# HostGator / cPanel leftovers in the docroot
+.well-known/
+cgi-bin/
+error_log
+*.log
+
+# Local overrides and runtime data
+includes/config.local.php
+data/submissions/*
+!data/submissions/.gitkeep
+data/rate/
+
+# Per-deploy stamps
+DEPLOYED_AT.txt
+DEPLOYED_COMMIT.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

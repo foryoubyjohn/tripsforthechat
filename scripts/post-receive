@@ -1,0 +1,26 @@
+#!/bin/bash
+set -e
+
+GIT_DIR="$HOME/repos/tripsforthechat.git"
+TARGET="$HOME/tripsforthechat.com"
+LOG="$HOME/git-deploy-tripsforthechat.log"
+
+touch "$LOG"
+echo "---- $(date) post-receive fired ----" >> "$LOG"
+
+mkdir -p "$TARGET"
+
+while read -r oldrev newrev refname; do
+  if [ "$refname" = "refs/heads/main" ]; then
+    echo "Deploying $newrev to $TARGET" >> "$LOG"
+    git --work-tree="$TARGET" --git-dir="$GIT_DIR" checkout -f main >> "$LOG" 2>&1
+
+    find "$TARGET" -type d -exec chmod 755 {} \; >> "$LOG" 2>&1
+    find "$TARGET" -type f -exec chmod 644 {} \; >> "$LOG" 2>&1
+    chmod 755 "$TARGET/scripts/post-receive" 2>/dev/null || true
+
+    date > "$TARGET/DEPLOYED_AT.txt"
+    echo "$newrev" | cut -c1-8 > "$TARGET/DEPLOYED_COMMIT.txt"
+    echo "Deploy complete" >> "$LOG"
+  fi
+done

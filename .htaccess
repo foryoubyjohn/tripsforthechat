@@ -1,0 +1,31 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Keep AutoSSL / ACME challenges on HTTP.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  RewriteRule ^trips/?$ trips.php [L]
+  RewriteRule ^trips/([a-z0-9-]+)/?$ trip.php?slug=$1 [L,QSA]
+  RewriteRule ^about/?$ about.php [L]
+  RewriteRule ^contact/?$ contact.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+<FilesMatch "\.(htaccess|htpasswd|ini|log|sh|sql|bak)$">
+  Require all denied
+</FilesMatch>

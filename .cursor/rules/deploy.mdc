@@ -1,0 +1,36 @@
+---
+description: Deployment safety + workflow for tripsforthechat
+alwaysApply: true
+---
+
+# STOP: Repo Safety Check (must run BEFORE any push/pull)
+Before doing anything with git, run these commands and confirm they match THIS project:
+
+1) git rev-parse --show-toplevel
+Expected repo root:
+/Users/a1213/projects/tripsforthechat
+
+2) git branch --show-current
+Expected branch:
+main
+
+3) git remote -v
+Expected remotes:
+- origin (GitHub: foryoubyjohn/tripsforthechat)
+- hostgator (ssh://agmsxxte@50.6.160.176:2222/~/repos/tripsforthechat.git)
+
+If ANY of the above does not match, STOP immediately and tell me what it found.
+Do NOT push anything until the repo/branch/remotes match.
+
+# Deployment Workflow (after safety check passes)
+1) git status
+2) git add -A
+3) git commit -m "describe the change"
+4) git push origin main
+5) git push hostgator main
+
+# Verification
+Because the server is a deployment target, do NOT pull from it unless I specifically ask.
+Verify the server received the commit:
+- git fetch hostgator
+- git log --oneline -5

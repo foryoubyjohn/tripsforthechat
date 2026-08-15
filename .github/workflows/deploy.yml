@@ -1,0 +1,66 @@
+# Trips for the Chat — deploy by pushing git to HostGator bare repo.
+#
+# Required GitHub repo secret:
+#   HOSTGATOR_DEPLOY_KEY — private SSH key whose public part is in
+#   ~/.ssh/authorized_keys for user agmsxxte on the HostGator server.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-tripsforthechat-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  php-lint:
+    name: PHP syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+
+      - name: Lint PHP files
+        run: |
+          set -e
+          export IFS=$'\n'
+          for f in $(find . -name '*.php' -not -path './vendor/*' -not -path './node_modules/*'); do
+            php -l "$f"
+          done
+
+  deploy-hostgator:
+    name: Push to HostGator
+    runs-on: ubuntu-latest
+    needs: [php-lint]
+    if: |
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.HOSTGATOR_DEPLOY_KEY }}
+
+      - name: Trust HostGator SSH host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p 2222 50.6.160.176 >> ~/.ssh/known_hosts
+
+      - name: Push main to HostGator bare repository
+        env:
+          GIT_SSH_COMMAND: ssh -p 2222 -o StrictHostKeyChecking=yes
+        run: |
+          git remote add hostgator ssh://agmsxxte@50.6.160.176:2222/home2/agmsxxte/repos/tripsforthechat.git
+          git push hostgator HEAD:main
