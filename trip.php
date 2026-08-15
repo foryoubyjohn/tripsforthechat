@@ -136,7 +136,7 @@ require __DIR__ . '/includes/header.php';
         <p class="eyebrow"><?= e($trip['destination']) ?> · <?= e($trip['when_label']) ?></p>
         <h1><?= e($trip['title']) ?></h1>
         <p class="lede"><?= e($trip['summary']) ?></p>
-        <p class="lede">Two jobs on this page: put in <strong>your itinerary</strong> (your flight or the car you are bringing), then <strong>join the group pieces</strong> — the house, the shared van, the park days. Everyone books their own flight. The van is rented once and split.</p>
+        <p class="lede">Two jobs on this page: put in <strong>your itinerary</strong> (your flight or the car you are bringing), then <strong>join the group pieces</strong> — the house, the shared van, the park days. Everyone books their own flight. The house and the van are split among whoever joins.</p>
     </div>
 </section>
 
@@ -463,7 +463,7 @@ require __DIR__ . '/includes/header.php';
                             $joiners = $joinsByOption[$oid] ?? [];
                             $joined = isset($myJoins[$oid]);
                             ?>
-                            <?php if ($key === 'transport'): ?>
+                            <?php if (tftc_is_split_category($key)): ?>
                                 <p class="meta"><?= e(tftc_split_label($option, count($joiners))) ?></p>
                             <?php endif; ?>
                             <?php if ($joiners !== []): ?>
@@ -476,7 +476,7 @@ require __DIR__ . '/includes/header.php';
                                 <form method="post" action="/actions/join.php">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="option_id" value="<?= $oid ?>">
-                                    <button class="btn <?= $joined ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $joined ? 'Joined' : ($key === 'transport' ? 'Join the split' : 'Join') ?></button>
+                                    <button class="btn <?= $joined ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $joined ? 'Joined' : (tftc_is_split_category($key) ? 'Join the split' : 'Join') ?></button>
                                 </form>
                                 <?php if ($key !== 'transport'): ?>
                                     <form method="post" action="/actions/vote.php">
@@ -502,6 +502,9 @@ require __DIR__ . '/includes/header.php';
                     <input type="hidden" name="trip_id" value="<?= $tripId ?>">
                     <input type="hidden" name="category" value="<?= e($key) ?>">
                     <h3><?= e($meta['add']) ?></h3>
+                    <?php if ($key === 'lodging'): ?>
+                        <p class="meta">Put the weekly total in the price field. Whoever joins the house splits that number.</p>
+                    <?php endif; ?>
                     <?php if ($key === 'transport'): ?>
                         <p class="meta">The shared van. Paste the Hotwire facts. Whoever joins splits the total.</p>
                         <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>

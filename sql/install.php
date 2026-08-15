@@ -59,7 +59,7 @@ if ($invite === null || $invite === '') {
     db_query('INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', ['invite_code', $invite]);
 }
 
-$tripSummary = 'Most of the chat flies in from New York — everyone books their own flight. Some of us already live in Florida and will drive up. Alabama drives in. We want one neighborhood, a shared van for group travel (cost split), personal cars alongside it, and an advanced party there early for airport pickups and setup.';
+$tripSummary = 'Most of the chat flies in from New York — everyone books their own flight. Some of us already live in Florida and will drive up. Alabama drives in. We want one neighborhood, a house and a shared van with the cost split among whoever joins, personal cars alongside the van, and an advanced party there early for airport pickups and setup.';
 $trip = db_one('SELECT id FROM trips WHERE slug = ?', ['orlando-2027']);
 if ($trip === null) {
     db_insert(

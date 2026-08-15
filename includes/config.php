@@ -59,7 +59,7 @@ function tftc_categories(): array
     return [
         'lodging' => [
             'label' => 'Places to stay',
-            'hint' => 'One large Airbnb, or a few houses on the same street so the group stays close.',
+            'hint' => 'One large Airbnb, or a few houses on the same street. Join the house you want — the cost splits among whoever is in.',
             'add' => 'Add a place to stay',
             'title' => 'House or listing name',
             'title_ph' => '9-bed house near the parks',

@@ -84,13 +84,18 @@ function tftc_parse_money(?string $raw): ?float
     return (float) $match[1];
 }
 
+function tftc_is_split_category(string $category): bool
+{
+    return in_array($category, ['lodging', 'transport'], true);
+}
+
 function tftc_split_label(array $option, int $joiners): string
 {
     $meta = tftc_option_meta($option);
     $total = tftc_parse_money($meta['price_total'] ?? null) ?? tftc_parse_money($option['price_note'] ?? null);
     if ($total === null) {
         return $joiners === 0
-            ? 'Join to split the rental.'
+            ? 'Join to split the cost.'
             : $joiners . ' household' . ($joiners === 1 ? '' : 's') . ' in on the split.';
     }
     $each = $joiners > 0 ? $total / $joiners : $total;

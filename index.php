@@ -40,11 +40,11 @@ require __DIR__ . '/includes/header.php';
         <div>
             <p class="eyebrow">What this is for</p>
             <h2>Your itinerary. Then the group pieces.</h2>
-            <p>Everyone books their own flight. Alabama and Florida bring personal cars. The group van is rented once and split. The house and park days are the other things you join.</p>
+            <p>Everyone books their own flight. Alabama and Florida bring personal cars. The house and the group van are shared and split among whoever joins.</p>
         </div>
         <ol class="rules">
             <li><strong>Your details.</strong> Household, where you are coming from, your flight or the car you are bringing.</li>
-            <li><strong>Join the group options.</strong> The house, the shared van, the park days. The van cost splits among whoever joins.</li>
+            <li><strong>Join the group options.</strong> The house, the shared van, the park days. House and van costs split among whoever joins.</li>
             <li><strong>Invite only.</strong> The code lives in the group chat. Family and extras can join with it too.</li>
         </ol>
     </div>
