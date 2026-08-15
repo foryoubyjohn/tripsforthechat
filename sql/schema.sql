@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS options (
   price_note VARCHAR(180) NULL,
   details TEXT NULL,
   travel_mode VARCHAR(20) NULL,
+  meta TEXT NULL,
   created_by INT UNSIGNED NOT NULL,
   is_chosen TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

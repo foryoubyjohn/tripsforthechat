@@ -587,6 +587,70 @@ p {
   gap: 1.2rem;
 }
 
+.option-grid.is-compare {
+  grid-template-columns: 1fr;
+}
+
+.field-row-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.compare-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 0.8rem;
+}
+
+.compare-vehicle {
+  grid-template-columns: 88px 1fr auto;
+}
+
+.compare-visual {
+  width: 88px;
+  height: 64px;
+  border-radius: 6px;
+  background:
+    linear-gradient(160deg, #d7c4a8, #8a6a4b 55%, #2f4a3c);
+}
+
+.compare-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.2rem;
+}
+
+.compare-times {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  margin: 0 0 0.25rem;
+}
+
+.compare-facts {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin: 0 0 0.2rem;
+}
+
+.compare-price {
+  text-align: right;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.compare-price strong {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+}
+
+.compare-price span {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
 .option-card {
   background: #fffdf8;
   border: 1px solid var(--line);
@@ -633,6 +697,9 @@ p {
   .board-grid,
   .option-grid,
   .field-row,
+  .field-row-3,
+  .compare-card,
+  .compare-vehicle,
   .footer-inner {
     grid-template-columns: 1fr;
   }

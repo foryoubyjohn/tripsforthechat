@@ -12,6 +12,7 @@ $pdo = tftc_pdo();
 $alters = [
     'options' => [
         'travel_mode' => 'travel_mode VARCHAR(20) NULL',
+        'meta' => 'meta TEXT NULL',
     ],
     'rsvps' => [
         'travel_mode' => "travel_mode VARCHAR(20) NOT NULL DEFAULT 'undecided'",

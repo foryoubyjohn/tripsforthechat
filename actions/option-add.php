@@ -28,8 +28,35 @@ if ($trip === null || !isset($categories[$category])) {
     exit;
 }
 
+if ($category === 'flights') {
+    if (!in_array($travelMode, ['driving', 'flying', 'other'], true)) {
+        flash_set('err', 'Pick driving, flying, or other.');
+        header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#flights');
+        exit;
+    }
+} else {
+    $travelMode = null;
+}
+
+$meta = [];
+if ($category === 'flights' && $travelMode === 'flying') {
+    $meta = tftc_collect_meta(tftc_flight_fields(), $_POST);
+    $title = tftc_flight_title($meta, $title);
+    $built = tftc_flight_price($meta);
+    if ($built !== '') {
+        $price = $built;
+    }
+} elseif ($category === 'transport' || ($category === 'flights' && $travelMode === 'driving')) {
+    $meta = tftc_collect_meta(tftc_vehicle_fields(), $_POST);
+    $title = tftc_vehicle_title($meta, $title);
+    $built = tftc_vehicle_price($meta);
+    if ($built !== '') {
+        $price = $built;
+    }
+}
+
 if (strlen($title) < 3 || strlen($title) > 180) {
-    flash_set('err', 'Give the option a clearer title.');
+    flash_set('err', 'Add enough detail to name the option — airline and airports, or vehicle type and model.');
     header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#' . rawurlencode($category));
     exit;
 }
@@ -46,18 +73,8 @@ if ($url !== '' && !preg_match('#^https?://#i', $url)) {
     exit;
 }
 
-if ($category === 'flights') {
-    if (!in_array($travelMode, ['driving', 'flying', 'other'], true)) {
-        flash_set('err', 'Pick driving, flying, or other.');
-        header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#flights');
-        exit;
-    }
-} else {
-    $travelMode = null;
-}
-
 db_insert(
-    'INSERT INTO options (trip_id, category, title, url, price_note, details, created_by, travel_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO options (trip_id, category, title, url, price_note, details, created_by, travel_mode, meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [
         $tripId,
         $category,
@@ -67,6 +84,7 @@ db_insert(
         $details === '' ? null : substr($details, 0, 2000),
         $user['id'],
         $travelMode,
+        $meta === [] ? null : json_encode($meta, JSON_UNESCAPED_SLASHES),
     ]
 );
 

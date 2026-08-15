@@ -217,29 +217,43 @@ require __DIR__ . '/includes/header.php';
                 <h2><?= e($meta['hint']) ?></h2>
             </div>
 
-            <div class="option-grid">
+            <div class="option-grid<?= in_array($key, ['flights', 'transport'], true) ? ' is-compare' : '' ?>">
                 <?php foreach ($byCategory[$key] as $option): ?>
                     <?php
                     $oid = (int) $option['id'];
                     $voters = $votesByOption[$oid] ?? [];
                     $voted = isset($myVotes[$oid]);
+                    $optionMeta = tftc_option_meta($option);
+                    $optionMode = (string) ($option['travel_mode'] ?? '');
+                    $isFlightCard = $key === 'flights' && $optionMode === 'flying' && $optionMeta !== [];
+                    $isVehicleCard = ($key === 'transport' || ($key === 'flights' && $optionMode === 'driving')) && $optionMeta !== [];
                     ?>
                     <article class="option-card<?= $option['is_chosen'] ? ' is-chosen' : '' ?>">
-                        <div class="poster poster-sm poster-<?= e($posters[$key]) ?>">
-                            <?php if ($option['is_chosen']): ?><span>The pick</span><?php endif; ?>
-                            <strong><?= (int) $option['vote_count'] ?> vote<?= (int) $option['vote_count'] === 1 ? '' : 's' ?></strong>
-                        </div>
+                        <?php if (!$isFlightCard && !$isVehicleCard): ?>
+                            <div class="poster poster-sm poster-<?= e($posters[$key]) ?>">
+                                <?php if ($option['is_chosen']): ?><span>The pick</span><?php endif; ?>
+                                <strong><?= (int) $option['vote_count'] ?> vote<?= (int) $option['vote_count'] === 1 ? '' : 's' ?></strong>
+                            </div>
+                        <?php endif; ?>
                         <div class="option-body">
-                            <h3><?= e($option['title']) ?></h3>
-                            <?php
-                            $optionMode = (string) ($option['travel_mode'] ?? '');
-                            $modeLabels = tftc_travel_modes();
-                            if ($key === 'flights' && isset($modeLabels[$optionMode]) && $optionMode !== 'undecided'):
-                            ?>
-                                <p class="mode-badge"><?= e($modeLabels[$optionMode]) ?></p>
-                            <?php endif; ?>
-                            <?php if (trim((string) $option['price_note']) !== ''): ?>
-                                <p class="meta"><?= e((string) $option['price_note']) ?></p>
+                            <?php if ($isFlightCard): ?>
+                                <?php if ($option['is_chosen']): ?><p class="mode-badge">The pick</p><?php endif; ?>
+                                <?php tftc_render_flight_card($optionMeta); ?>
+                            <?php elseif ($isVehicleCard): ?>
+                                <?php if ($option['is_chosen']): ?><p class="mode-badge">The pick</p><?php endif; ?>
+                                <?php if ($key === 'flights'): ?><p class="mode-badge">Driving</p><?php endif; ?>
+                                <?php tftc_render_vehicle_card($optionMeta); ?>
+                            <?php else: ?>
+                                <h3><?= e($option['title']) ?></h3>
+                                <?php
+                                $modeLabels = tftc_travel_modes();
+                                if ($key === 'flights' && isset($modeLabels[$optionMode]) && $optionMode !== 'undecided'):
+                                ?>
+                                    <p class="mode-badge"><?= e($modeLabels[$optionMode]) ?></p>
+                                <?php endif; ?>
+                                <?php if (trim((string) $option['price_note']) !== ''): ?>
+                                    <p class="meta"><?= e((string) $option['price_note']) ?></p>
+                                <?php endif; ?>
                             <?php endif; ?>
                             <?php if (trim((string) $option['details']) !== ''): ?>
                                 <p><?= nl2br(e((string) $option['details'])) ?></p>
@@ -247,7 +261,11 @@ require __DIR__ . '/includes/header.php';
                             <?php if (!empty($option['url'])): ?>
                                 <?php
                                 $linkLabel = $meta['link_label'];
-                                if ($key === 'flights' && isset($meta['modes'][$optionMode]['link_label'])) {
+                                if ($isFlightCard) {
+                                    $linkLabel = 'Open fare';
+                                } elseif ($isVehicleCard) {
+                                    $linkLabel = 'Open quote';
+                                } elseif ($key === 'flights' && isset($meta['modes'][$optionMode]['link_label'])) {
                                     $linkLabel = $meta['modes'][$optionMode]['link_label'];
                                 }
                                 ?>
@@ -291,24 +309,59 @@ require __DIR__ . '/includes/header.php';
                         </label>
                         <?php foreach ($meta['modes'] as $modeKey => $modeMeta): ?>
                             <div data-mode="<?= e($modeKey) ?>"<?= $modeKey === 'driving' ? '' : ' hidden' ?>>
-                                <label>
-                                    <span><?= e($modeMeta['title']) ?></span>
-                                    <input type="text" name="title"<?= $modeKey === 'driving' ? ' required' : '' ?> maxlength="180" placeholder="<?= e($modeMeta['title_ph']) ?>">
-                                </label>
-                                <label>
-                                    <span><?= e($modeMeta['url']) ?></span>
-                                    <input type="url" name="url" maxlength="500" placeholder="<?= e($modeMeta['url_ph']) ?>">
-                                </label>
-                                <label>
-                                    <span><?= e($modeMeta['facts']) ?></span>
-                                    <input type="text" name="price_note" maxlength="180" placeholder="<?= e($modeMeta['facts_ph']) ?>">
-                                </label>
-                                <label>
-                                    <span><?= e($modeMeta['why']) ?></span>
-                                    <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($modeMeta['why_ph']) ?>"></textarea>
-                                </label>
+                                <?php if ($modeKey === 'flying'): ?>
+                                    <p class="meta">Copy the useful bits from Kayak or similar — airline, times, airports, price.</p>
+                                    <?php tftc_render_compare_fields(tftc_flight_fields()); ?>
+                                    <label>
+                                        <span>Fare link</span>
+                                        <input type="url" name="url" maxlength="500" placeholder="https://www.kayak.com/…">
+                                    </label>
+                                    <label>
+                                        <span>Who this works for</span>
+                                        <textarea name="details" rows="2" maxlength="2000" placeholder="Works for the Alabama crew. Avoids Sunday night departures."></textarea>
+                                    </label>
+                                <?php elseif ($modeKey === 'driving'): ?>
+                                    <p class="meta">A convoy, or a van you would rent to drive down. Same facts as a Hotwire listing help people vote.</p>
+                                    <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>
+                                    <label>
+                                        <span>Quote or map link</span>
+                                        <input type="url" name="url" maxlength="500" placeholder="https://vacation.hotwire.com/…">
+                                    </label>
+                                    <label>
+                                        <span>Who can ride along</span>
+                                        <textarea name="details" rows="2" maxlength="2000" placeholder="Leaving Montgomery Thursday 7am. Room for two more households."></textarea>
+                                    </label>
+                                <?php else: ?>
+                                    <label>
+                                        <span><?= e($modeMeta['title']) ?></span>
+                                        <input type="text" name="title" maxlength="180" placeholder="<?= e($modeMeta['title_ph']) ?>">
+                                    </label>
+                                    <label>
+                                        <span><?= e($modeMeta['url']) ?></span>
+                                        <input type="url" name="url" maxlength="500" placeholder="<?= e($modeMeta['url_ph']) ?>">
+                                    </label>
+                                    <label>
+                                        <span><?= e($modeMeta['facts']) ?></span>
+                                        <input type="text" name="price_note" maxlength="180" placeholder="<?= e($modeMeta['facts_ph']) ?>">
+                                    </label>
+                                    <label>
+                                        <span><?= e($modeMeta['why']) ?></span>
+                                        <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($modeMeta['why_ph']) ?>"></textarea>
+                                    </label>
+                                <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
+                    <?php elseif ($key === 'transport'): ?>
+                        <p class="meta">Paste the facts from Hotwire or the rental site so people can compare vans side by side.</p>
+                        <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>
+                        <label>
+                            <span>Quote link</span>
+                            <input type="url" name="url" maxlength="500" placeholder="https://vacation.hotwire.com/…">
+                        </label>
+                        <label>
+                            <span>Why this one</span>
+                            <textarea name="details" rows="2" maxlength="2000" placeholder="Covers airport day and park hops. John can drive one."></textarea>
+                        </label>
                     <?php else: ?>
                         <label>
                             <span><?= e($meta['title']) ?></span>
