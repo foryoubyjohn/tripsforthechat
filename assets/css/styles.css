@@ -148,7 +148,30 @@ p {
 
 .site-nav {
   display: flex;
+  align-items: center;
   gap: 1.25rem;
+}
+
+.nav-user {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.flash {
+  margin: 1.2rem 0 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+}
+
+.flash-ok {
+  border-color: rgba(47, 74, 60, 0.35);
+  color: var(--pine);
+}
+
+.flash-err {
+  border-color: rgba(194, 77, 44, 0.35);
+  color: var(--clay-deep);
 }
 
 .nav-link {
@@ -308,6 +331,10 @@ p {
 
 .poster-lg {
   min-height: 280px;
+}
+
+.poster-sm {
+  min-height: 120px;
 }
 
 .poster strong,
@@ -471,11 +498,111 @@ p {
   text-decoration: none;
 }
 
+.board-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.4rem;
+}
+
+.panel {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  padding: 1.3rem;
+}
+
+.people {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.people li {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.15rem;
+}
+
+.list-label {
+  margin-top: 1.2rem;
+}
+
+.choice-row {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.2rem;
+}
+
+.option-card {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.option-card.is-chosen {
+  outline: 2px solid var(--clay);
+}
+
+.option-body,
+.add-card {
+  padding: 1.2rem 1.3rem 1.4rem;
+}
+
+.add-card {
+  box-shadow: none;
+}
+
+.option-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.voters {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.invite-code {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  letter-spacing: 0.06em;
+}
+
 @media (max-width: 800px) {
   .hero-grid,
   .split,
   .trip-grid,
   .trip-layout,
+  .board-grid,
+  .option-grid,
+  .field-row,
   .footer-inner {
     grid-template-columns: 1fr;
   }

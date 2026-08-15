@@ -1,25 +1,27 @@
 <?php
 declare(strict_types=1);
 
-$pageTitle = 'About — Trips for the Chat';
-$pageDescription = 'Why these itineraries are short, specific, and written to be sent.';
+$pageTitle = 'How this works — Trips for the Chat';
+$pageDescription = 'Invite-only trip planning for the group chat: RSVP, add options, and vote.';
 
 require __DIR__ . '/includes/header.php';
 ?>
 
 <section class="page-hero">
     <div class="wrap narrow">
-        <p class="eyebrow">About</p>
-        <h1>The trip should still be interesting after the photos load.</h1>
-        <p class="lede">Trips for the Chat started as a private rule: if you cannot tell the story in a few messages, the itinerary was too loud.</p>
+        <p class="eyebrow">How this works</p>
+        <h1>A shared desk for a trip that got bigger.</h1>
+        <p class="lede">The last Orlando trip was three of us and our families. The next one should be easier to organize even if the guest list is not.</p>
     </div>
 </section>
 
 <section class="section">
     <div class="wrap narrow prose">
-        <p>This site publishes a small set of itineraries — long weekends and five-day first visits — written the way you would brief a friend who is actually going. Not a dump of pins. Not a packing-for-every-climate essay. A neighborhood to sleep in, a couple of moves that matter, and a backup when the road closes.</p>
-        <p>The name is literal. These trips are meant to be taken, then talked about. If you have one that already lives in a group chat, <a href="/contact">send it in</a>.</p>
-        <p>The site runs on HostGator shared hosting from a public GitHub repo. New issues get written as regular pages, then pushed live.</p>
+        <p>This site is private to the group. You join with an invite code from the chat. After that you can RSVP, add options, and vote.</p>
+        <p><strong>Places to stay.</strong> Paste Airbnb links — one large house, or a few in the same neighborhood. Include bedrooms, sleep count, and the weekly price so people can compare without leaving the page.</p>
+        <p><strong>Flights, rides, and days.</strong> Same idea. A date window, a van quote, a park-day plan. If it needs a group decision, it belongs here.</p>
+        <p><strong>Votes are not anonymous.</strong> You can see who liked what, the way you would in the chat. You can vote for more than one option in a category. An admin can mark the pick once the group has a winner.</p>
+        <p>People who are not in the group chat can still come. Someone can count them on an RSVP, or they can join with the same invite code and vote for themselves.</p>
     </div>
 </section>
 

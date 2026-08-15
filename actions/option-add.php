@@ -1,0 +1,63 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/includes/auth.php';
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Location: /trip');
+    exit;
+}
+
+$user = require_login();
+csrf_verify();
+
+$tripId = (int) ($_POST['trip_id'] ?? 0);
+$category = (string) ($_POST['category'] ?? '');
+$title = trim((string) ($_POST['title'] ?? ''));
+$url = trim((string) ($_POST['url'] ?? ''));
+$price = trim((string) ($_POST['price_note'] ?? ''));
+$details = trim((string) ($_POST['details'] ?? ''));
+
+$trip = db_one('SELECT slug FROM trips WHERE id = ?', [$tripId]);
+$categories = tftc_categories();
+
+if ($trip === null || !isset($categories[$category])) {
+    flash_set('err', 'Could not add that option.');
+    header('Location: /trip');
+    exit;
+}
+
+if (strlen($title) < 3 || strlen($title) > 180) {
+    flash_set('err', 'Give the option a clearer title.');
+    header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#' . rawurlencode($category));
+    exit;
+}
+
+if ($url !== '' && !filter_var($url, FILTER_VALIDATE_URL)) {
+    flash_set('err', 'That link does not look like a URL.');
+    header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#' . rawurlencode($category));
+    exit;
+}
+
+if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+    flash_set('err', 'Links need to start with http:// or https://.');
+    header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#' . rawurlencode($category));
+    exit;
+}
+
+db_insert(
+    'INSERT INTO options (trip_id, category, title, url, price_note, details, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [
+        $tripId,
+        $category,
+        $title,
+        $url === '' ? null : $url,
+        $price === '' ? null : substr($price, 0, 180),
+        $details === '' ? null : substr($details, 0, 2000),
+        $user['id'],
+    ]
+);
+
+flash_set('ok', 'Option added. Others can vote on it now.');
+header('Location: /trip/' . rawurlencode((string) $trip['slug']) . '#' . rawurlencode($category));
+exit;

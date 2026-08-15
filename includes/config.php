@@ -1,14 +1,33 @@
 <?php
 declare(strict_types=1);
 
-define('SITE_NAME', 'Trips for the Chat');
-define('SITE_URL', 'https://tripsforthechat.com');
-define('CONTACT_EMAIL', 'hello@tripsforthechat.com');
-define('CONTACT_FROM', 'Trips for the Chat <noreply@tripsforthechat.com>');
+if (is_file(__DIR__ . '/config.local.php')) {
+    require __DIR__ . '/config.local.php';
+}
 
-$local = __DIR__ . '/config.local.php';
-if (is_file($local)) {
-    require $local;
+if (!defined('SITE_NAME')) {
+    define('SITE_NAME', 'Trips for the Chat');
+}
+if (!defined('SITE_URL')) {
+    define('SITE_URL', 'https://tripsforthechat.com');
+}
+if (!defined('DB_HOST')) {
+    define('DB_HOST', 'localhost');
+}
+if (!defined('DB_NAME')) {
+    define('DB_NAME', 'agmsxxte_tftc');
+}
+if (!defined('DB_USER')) {
+    define('DB_USER', 'agmsxxte_tftc');
+}
+if (!defined('DB_PASS')) {
+    define('DB_PASS', '');
+}
+if (!defined('DB_CHARSET')) {
+    define('DB_CHARSET', 'utf8mb4');
+}
+if (!defined('SESSION_LIFETIME')) {
+    define('SESSION_LIFETIME', 60 * 60 * 24 * 60);
 }
 
 function e(string $value): string
@@ -33,4 +52,26 @@ function nav_active(string $prefix): string
         return ' is-active';
     }
     return '';
+}
+
+function tftc_categories(): array
+{
+    return [
+        'lodging' => [
+            'label' => 'Places to stay',
+            'hint' => 'One large Airbnb, or a few houses on the same street so the group stays close.',
+        ],
+        'flights' => [
+            'label' => 'Flights',
+            'hint' => 'Airports, date windows, and who can travel when.',
+        ],
+        'transport' => [
+            'label' => 'Getting around',
+            'hint' => 'Vans, rental cars, airport runs, who drives.',
+        ],
+        'activities' => [
+            'label' => 'What we do',
+            'hint' => 'Parks, extra days, and anything else worth putting to a vote.',
+        ],
+    ];
 }

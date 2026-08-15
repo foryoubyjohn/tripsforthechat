@@ -1,14 +1,13 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
 $pageTitle = $pageTitle ?? SITE_NAME;
-$pageDescription = $pageDescription ?? 'Short itineraries for trips worth talking about.';
-$canonical = SITE_URL . current_path();
-if (current_path() === '/') {
-    $canonical = SITE_URL . '/';
-}
+$pageDescription = $pageDescription ?? 'The group chat trip desk — vote on houses, flights, rides, and days.';
+$canonical = SITE_URL . (current_path() === '/' ? '/' : current_path());
+$user = current_user();
+$flash = flash_take();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -33,7 +32,7 @@ if (current_path() === '/') {
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="wrap header-inner">
-            <a class="wordmark" href="/">
+            <a class="wordmark" href="<?= $user ? '/trip' : '/' ?>">
                 <span class="wordmark-trips">Trips</span>
                 <span class="wordmark-rest">for the chat</span>
             </a>
@@ -42,11 +41,23 @@ if (current_path() === '/') {
                 <span class="sr-only">Menu</span>
             </button>
             <nav id="site-nav" class="site-nav">
-                <a class="nav-link<?= nav_active('/') ?>" href="/">Home</a>
-                <a class="nav-link<?= nav_active('/trips') ?>" href="/trips">Trips</a>
-                <a class="nav-link<?= nav_active('/about') ?>" href="/about">About</a>
-                <a class="nav-link<?= nav_active('/contact') ?>" href="/contact">Contact</a>
+                <?php if ($user): ?>
+                    <a class="nav-link<?= nav_active('/trip') ?>" href="/trip">The trip</a>
+                    <a class="nav-link<?= nav_active('/about') ?>" href="/about">How this works</a>
+                    <span class="nav-user"><?= e($user['name']) ?></span>
+                    <a class="nav-link" href="/logout">Log out</a>
+                <?php else: ?>
+                    <a class="nav-link<?= nav_active('/') ?>" href="/">Home</a>
+                    <a class="nav-link<?= nav_active('/about') ?>" href="/about">How this works</a>
+                    <a class="nav-link<?= nav_active('/join') ?>" href="/join">Join</a>
+                    <a class="nav-link<?= nav_active('/login') ?>" href="/login">Log in</a>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
     <main id="main">
+        <?php if ($flash): ?>
+            <div class="wrap">
+                <p class="flash flash-<?= e((string) $flash['type']) ?>"><?= e((string) $flash['message']) ?></p>
+            </div>
+        <?php endif; ?>

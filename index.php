@@ -1,11 +1,15 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/includes/trips-data.php';
+require_once __DIR__ . '/includes/auth.php';
+
+if (current_user()) {
+    header('Location: /trip');
+    exit;
+}
 
 $pageTitle = 'Trips for the Chat';
-$pageDescription = 'Short, specific itineraries for trips worth talking about — written to be used, then sent.';
-$trips = array_values(tftc_trips());
+$pageDescription = 'The group chat trip desk. Next up: Orlando again — more people, one neighborhood.';
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -13,58 +17,35 @@ require __DIR__ . '/includes/header.php';
 <section class="hero">
     <div class="wrap hero-grid">
         <div class="hero-copy">
-            <p class="eyebrow">A small magazine of usable trips</p>
-            <h1>Go somewhere you can describe without opening the camera roll.</h1>
-            <p class="lede">Trips for the Chat is a set of short itineraries — three to five days, one good neighborhood, and enough slack that the story survives the schedule.</p>
+            <p class="eyebrow">The group chat trip desk</p>
+            <h1>Plan the next one together. Then vote.</h1>
+            <p class="lede">Three of us and our families just did SeaWorld and Universal. Next year we want more of the chat, their families, and maybe a few extras — in one big house or a few Airbnbs on the same street.</p>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="/trips">Browse the trips</a>
-                <a class="btn btn-ghost" href="/contact">Pitch one of yours</a>
+                <a class="btn btn-primary" href="/join">Join with the invite code</a>
+                <a class="btn btn-ghost" href="/login">Log in</a>
             </div>
         </div>
         <aside class="hero-card" aria-hidden="true">
-            <div class="poster poster-coast">
-                <span class="poster-kicker">Featured</span>
-                <strong>Highway 1, unhurried</strong>
-                <span>Big Sur · 3 days</span>
+            <div class="poster poster-city">
+                <span class="poster-kicker">Next trip</span>
+                <strong>Orlando again</strong>
+                <span>Universal + SeaWorld · bigger crew</span>
             </div>
         </aside>
-    </div>
-</section>
-
-<section class="section">
-    <div class="wrap">
-        <div class="section-head">
-            <h2>Trips in the current issue</h2>
-            <p>Four itineraries. Each one is built to be followed, not just saved.</p>
-        </div>
-        <div class="trip-grid">
-            <?php foreach ($trips as $trip): ?>
-                <a class="trip-card" href="/trips/<?= e($trip['slug']) ?>">
-                    <div class="poster poster-<?= e($trip['theme']) ?>">
-                        <span><?= e($trip['location']) ?></span>
-                    </div>
-                    <div class="trip-card-body">
-                        <p class="meta"><?= (int) $trip['days'] ?> days · <?= e($trip['season']) ?></p>
-                        <h3><?= e($trip['title']) ?></h3>
-                        <p><?= e($trip['hook']) ?></p>
-                    </div>
-                </a>
-            <?php endforeach; ?>
-        </div>
     </div>
 </section>
 
 <section class="section section-alt">
     <div class="wrap split">
         <div>
-            <p class="eyebrow">How these are written</p>
-            <h2>Fewer pins. Better nights.</h2>
-            <p>Every trip here assumes you will send a recap. That means one hike, not five. One dress-up dinner. Permission to repeat a place you liked. And a backup for when the road, the museum, or the weather says no.</p>
+            <p class="eyebrow">What this is for</p>
+            <h2>Houses, flights, rides, and park days — on one page.</h2>
+            <p>Drop in Airbnb links. Compare an 8-bedroom with two smaller houses down the block. Vote. Same thing for flights, vans, and which days we do Universal or SeaWorld.</p>
         </div>
         <ol class="rules">
-            <li><strong>Stay in one neighborhood.</strong> The chat does not need your hotel-hopping saga.</li>
-            <li><strong>Plan the first night lightly.</strong> Arrival days are for walking and sleeping.</li>
-            <li><strong>Leave a hole in the afternoon.</strong> That is where the actual story happens.</li>
+            <li><strong>Invite only.</strong> The code lives in the group chat. Family and extras can join with it too.</li>
+            <li><strong>RSVP with headcount.</strong> Say if you are in, and how many adults and kids you are bringing.</li>
+            <li><strong>Vote on real options.</strong> Whoever finds a listing or a flight window can add it. Everyone else votes.</li>
         </ol>
     </div>
 </section>

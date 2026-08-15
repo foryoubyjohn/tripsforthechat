@@ -14,10 +14,14 @@ ServerSignature Off
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  RewriteRule ^trips/?$ trips.php [L]
-  RewriteRule ^trips/([a-z0-9-]+)/?$ trip.php?slug=$1 [L,QSA]
+  RewriteRule ^join/?$ join.php [L]
+  RewriteRule ^login/?$ login.php [L]
+  RewriteRule ^logout/?$ logout.php [L]
   RewriteRule ^about/?$ about.php [L]
-  RewriteRule ^contact/?$ contact.php [L]
+  RewriteRule ^trip/?$ trip.php [L]
+  RewriteRule ^trip/([a-z0-9-]+)/?$ trip.php?slug=$1 [L,QSA]
+  RewriteRule ^trips/?$ trip.php [L]
+  RewriteRule ^trips/([a-z0-9-]+)/?$ trip.php?slug=$1 [L,QSA]
 </IfModule>
 
 <IfModule mod_headers.c>

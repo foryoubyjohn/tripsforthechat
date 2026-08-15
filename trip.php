@@ -1,71 +1,254 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/includes/config.php';
-require_once __DIR__ . '/includes/trips-data.php';
+require_once __DIR__ . '/includes/auth.php';
 
+$user = require_login();
 $slug = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['slug'] ?? '')) ?? '';
-$trip = $slug !== '' ? tftc_trip($slug) : null;
+
+if ($slug === '') {
+    $trip = db_one("SELECT * FROM trips WHERE status = 'planning' ORDER BY id DESC LIMIT 1");
+} else {
+    $trip = db_one('SELECT * FROM trips WHERE slug = ?', [$slug]);
+}
 
 if ($trip === null) {
     http_response_code(404);
-    $pageTitle = 'Trip not found — Trips for the Chat';
-    $pageDescription = 'That itinerary is not in this issue.';
+    $pageTitle = 'No trip yet — Trips for the Chat';
     require __DIR__ . '/includes/header.php';
-    echo '<section class="page-hero"><div class="wrap"><h1>That trip is not here.</h1><p class="lede"><a href="/trips">Back to the list.</a></p></div></section>';
+    echo '<section class="page-hero"><div class="wrap"><h1>No trip on the board yet.</h1></div></section>';
     require __DIR__ . '/includes/footer.php';
     exit;
 }
 
+$tripId = (int) $trip['id'];
+$rsvps = db_all(
+    'SELECT r.*, u.name FROM rsvps r JOIN users u ON u.id = r.user_id WHERE r.trip_id = ? ORDER BY r.status, u.name',
+    [$tripId]
+);
+$mine = db_one('SELECT * FROM rsvps WHERE trip_id = ? AND user_id = ?', [$tripId, $user['id']]);
+
+$going = array_values(array_filter($rsvps, static fn($r) => $r['status'] === 'going'));
+$maybe = array_values(array_filter($rsvps, static fn($r) => $r['status'] === 'maybe'));
+$out = array_values(array_filter($rsvps, static fn($r) => $r['status'] === 'not_going'));
+$adults = 0;
+$kids = 0;
+foreach ($going as $row) {
+    $adults += (int) $row['adults'];
+    $kids += (int) $row['kids'];
+}
+
+$options = db_all(
+    'SELECT o.*, u.name AS author,
+            (SELECT COUNT(*) FROM votes v WHERE v.option_id = o.id) AS vote_count
+     FROM options o
+     JOIN users u ON u.id = o.created_by
+     WHERE o.trip_id = ?
+     ORDER BY o.is_chosen DESC, vote_count DESC, o.created_at ASC',
+    [$tripId]
+);
+
+$votesByOption = [];
+if ($options !== []) {
+    $ids = array_map(static fn($o) => (int) $o['id'], $options);
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $voteRows = db_all(
+        "SELECT v.option_id, v.user_id, u.name
+         FROM votes v JOIN users u ON u.id = v.user_id
+         WHERE v.option_id IN ({$placeholders})
+         ORDER BY u.name",
+        $ids
+    );
+    foreach ($voteRows as $vote) {
+        $votesByOption[(int) $vote['option_id']][] = $vote;
+    }
+}
+
+$myVotes = [];
+foreach ($votesByOption as $optionId => $rows) {
+    foreach ($rows as $row) {
+        if ((int) $row['user_id'] === (int) $user['id']) {
+            $myVotes[$optionId] = true;
+        }
+    }
+}
+
+$byCategory = [];
+foreach (array_keys(tftc_categories()) as $key) {
+    $byCategory[$key] = [];
+}
+foreach ($options as $option) {
+    $byCategory[$option['category']][] = $option;
+}
+
+$invite = is_admin($user) ? setting('invite_code', '') : null;
+$categories = tftc_categories();
+$posters = ['lodging' => 'coast', 'flights' => 'city', 'transport' => 'mesa', 'activities' => 'jazz'];
+
 $pageTitle = $trip['title'] . ' — Trips for the Chat';
-$pageDescription = $trip['hook'];
+$pageDescription = $trip['summary'];
 
 require __DIR__ . '/includes/header.php';
 ?>
 
-<article class="trip-article">
-    <header class="page-hero">
-        <div class="wrap">
-            <p class="eyebrow"><?= e($trip['location']) ?> · <?= (int) $trip['days'] ?> days</p>
-            <h1><?= e($trip['title']) ?></h1>
-            <p class="lede"><?= e($trip['lede']) ?></p>
-        </div>
-    </header>
+<section class="page-hero">
+    <div class="wrap">
+        <p class="eyebrow"><?= e($trip['destination']) ?> · <?= e($trip['when_label']) ?></p>
+        <h1><?= e($trip['title']) ?></h1>
+        <p class="lede"><?= e($trip['summary']) ?></p>
+    </div>
+</section>
 
-    <div class="wrap trip-layout">
-        <div class="poster poster-lg poster-<?= e($trip['theme']) ?>">
-            <span><?= e($trip['season']) ?></span>
-            <strong><?= e($trip['miles']) ?></strong>
+<section class="section section-alt">
+    <div class="wrap board-grid">
+        <div class="panel">
+            <h2>Who’s in</h2>
+            <p class="meta"><?= count($going) ?> households going · <?= count($maybe) ?> maybe · <?= $adults + $kids ?> people if the going list holds (<?= $adults ?> adults, <?= $kids ?> kids)</p>
+            <?php if ($going === [] && $maybe === [] && $out === []): ?>
+                <p>Nobody has RSVP’d yet. Be the first.</p>
+            <?php endif; ?>
+            <?php foreach ([['Going', $going], ['Maybe', $maybe], ['Can’t', $out]] as [$label, $rows]): ?>
+                <?php if ($rows !== []): ?>
+                    <h3 class="list-label"><?= e($label) ?></h3>
+                    <ul class="people">
+                        <?php foreach ($rows as $row): ?>
+                            <li>
+                                <strong><?= e($row['name']) ?></strong>
+                                <?php if ($row['status'] !== 'not_going'): ?>
+                                    <span><?= (int) $row['adults'] ?> adult<?= (int) $row['adults'] === 1 ? '' : 's' ?><?php if ((int) $row['kids'] > 0): ?>, <?= (int) $row['kids'] ?> kid<?= (int) $row['kids'] === 1 ? '' : 's' ?><?php endif; ?></span>
+                                <?php endif; ?>
+                                <?php if (trim((string) $row['notes']) !== ''): ?>
+                                    <em><?= e((string) $row['notes']) ?></em>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </div>
 
-        <aside class="trip-aside">
-            <h2>Pack</h2>
-            <ul>
-                <?php foreach ($trip['pack'] as $item): ?>
-                    <li><?= e($item) ?></li>
+        <form class="panel contact-form" method="post" action="/actions/rsvp.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="trip_id" value="<?= $tripId ?>">
+            <h2>Your RSVP</h2>
+            <p class="meta">Count yourself, your family, and anyone you are bringing who is not in the chat.</p>
+            <fieldset class="choice-row">
+                <legend class="sr-only">Are you in?</legend>
+                <?php foreach (['going' => 'Going', 'maybe' => 'Maybe', 'not_going' => 'Can’t'] as $value => $label): ?>
+                    <label class="chip">
+                        <input type="radio" name="status" value="<?= e($value) ?>" <?= (($mine['status'] ?? 'going') === $value) ? 'checked' : '' ?>>
+                        <span><?= e($label) ?></span>
+                    </label>
                 <?php endforeach; ?>
-            </ul>
-            <figure class="share-line">
-                <blockquote><?= e($trip['share']) ?></blockquote>
-                <figcaption>A line for the chat</figcaption>
-            </figure>
-        </aside>
+            </fieldset>
+            <div class="field-row">
+                <label>
+                    <span>Adults</span>
+                    <input type="number" name="adults" min="1" max="20" value="<?= e((string) ($mine['adults'] ?? '1')) ?>">
+                </label>
+                <label>
+                    <span>Kids</span>
+                    <input type="number" name="kids" min="0" max="20" value="<?= e((string) ($mine['kids'] ?? '0')) ?>">
+                </label>
+            </div>
+            <label>
+                <span>Notes</span>
+                <input type="text" name="notes" maxlength="400" placeholder="Bringing parents, arriving Thursday…" value="<?= e((string) ($mine['notes'] ?? '')) ?>">
+            </label>
+            <button class="btn btn-primary" type="submit">Save RSVP</button>
+        </form>
     </div>
+</section>
 
-    <div class="wrap day-list">
-        <?php foreach ($trip['days_plan'] as $index => $day): ?>
-            <section class="day">
-                <p class="day-num">Day <?= (int) ($index + 1) ?></p>
-                <h2><?= e($day['title']) ?></h2>
-                <p><?= e($day['body']) ?></p>
-            </section>
-        <?php endforeach; ?>
-    </div>
+<?php foreach ($categories as $key => $meta): ?>
+    <section class="section" id="<?= e($key) ?>">
+        <div class="wrap">
+            <div class="section-head">
+                <p class="eyebrow"><?= e($meta['label']) ?></p>
+                <h2><?= e($meta['hint']) ?></h2>
+            </div>
 
-    <div class="wrap trip-end">
-        <a class="btn btn-primary" href="/trips">More trips</a>
-        <a class="btn btn-ghost" href="/contact">Send us one of yours</a>
-    </div>
-</article>
+            <div class="option-grid">
+                <?php foreach ($byCategory[$key] as $option): ?>
+                    <?php
+                    $oid = (int) $option['id'];
+                    $voters = $votesByOption[$oid] ?? [];
+                    $voted = isset($myVotes[$oid]);
+                    ?>
+                    <article class="option-card<?= $option['is_chosen'] ? ' is-chosen' : '' ?>">
+                        <div class="poster poster-sm poster-<?= e($posters[$key]) ?>">
+                            <?php if ($option['is_chosen']): ?><span>The pick</span><?php endif; ?>
+                            <strong><?= (int) $option['vote_count'] ?> vote<?= (int) $option['vote_count'] === 1 ? '' : 's' ?></strong>
+                        </div>
+                        <div class="option-body">
+                            <h3><?= e($option['title']) ?></h3>
+                            <?php if (trim((string) $option['price_note']) !== ''): ?>
+                                <p class="meta"><?= e((string) $option['price_note']) ?></p>
+                            <?php endif; ?>
+                            <?php if (trim((string) $option['details']) !== ''): ?>
+                                <p><?= nl2br(e((string) $option['details'])) ?></p>
+                            <?php endif; ?>
+                            <?php if (!empty($option['url'])): ?>
+                                <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer">Open listing</a></p>
+                            <?php endif; ?>
+                            <p class="meta">Added by <?= e((string) $option['author']) ?></p>
+                            <?php if ($voters !== []): ?>
+                                <p class="voters">Voted: <?= e(implode(', ', array_map(static fn($v) => (string) $v['name'], $voters))) ?></p>
+                            <?php endif; ?>
+                            <div class="option-actions">
+                                <form method="post" action="/actions/vote.php">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="option_id" value="<?= $oid ?>">
+                                    <button class="btn <?= $voted ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $voted ? 'Voted' : 'Vote' ?></button>
+                                </form>
+                                <?php if (is_admin($user)): ?>
+                                    <form method="post" action="/actions/choose.php">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="option_id" value="<?= $oid ?>">
+                                        <button class="btn btn-ghost" type="submit"><?= $option['is_chosen'] ? 'Unmark pick' : 'Mark as the pick' ?></button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+
+                <form class="option-card add-card contact-form" method="post" action="/actions/option-add.php">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="trip_id" value="<?= $tripId ?>">
+                    <input type="hidden" name="category" value="<?= e($key) ?>">
+                    <h3>Add a <?= e(strtolower($meta['label'])) ?> option</h3>
+                    <label>
+                        <span>Title</span>
+                        <input type="text" name="title" required maxlength="180" placeholder="9-bed house near the parks">
+                    </label>
+                    <label>
+                        <span>Link</span>
+                        <input type="url" name="url" maxlength="500" placeholder="https://www.airbnb.com/rooms/…">
+                    </label>
+                    <label>
+                        <span>Price, rooms, or other numbers</span>
+                        <input type="text" name="price_note" maxlength="180" placeholder="$4,200 / week · 9 bedrooms · sleeps 22">
+                    </label>
+                    <label>
+                        <span>Why this one</span>
+                        <textarea name="details" rows="3" maxlength="2000" placeholder="Same street as the other house, pool, two living rooms…"></textarea>
+                    </label>
+                    <button class="btn btn-primary" type="submit">Add option</button>
+                </form>
+            </div>
+        </div>
+    </section>
+<?php endforeach; ?>
+
+<?php if ($invite): ?>
+    <section class="section section-alt">
+        <div class="wrap narrow">
+            <h2>Invite code</h2>
+            <p>Share this in the group chat. Family and extras can use it too.</p>
+            <p class="invite-code"><?= e($invite) ?></p>
+        </div>
+    </section>
+<?php endif; ?>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

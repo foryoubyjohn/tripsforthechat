@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /trip
+Disallow: /join
+Disallow: /login
+Disallow: /actions/
 
 Sitemap: https://tripsforthechat.com/sitemap.xml
