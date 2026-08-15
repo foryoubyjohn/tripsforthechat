@@ -89,18 +89,32 @@ function tftc_is_split_category(string $category): bool
     return in_array($category, ['lodging', 'transport'], true);
 }
 
-function tftc_split_label(array $option, int $joiners): string
+function tftc_money_label(float $amount): string
+{
+    return '$' . rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
+}
+
+function tftc_split_label(array $option, int $joiners, bool $finalized = false): string
 {
     $meta = tftc_option_meta($option);
     $total = tftc_parse_money($meta['price_total'] ?? null) ?? tftc_parse_money($option['price_note'] ?? null);
+    $who = $joiners === 0
+        ? 'Nobody has joined yet.'
+        : $joiners . ' household' . ($joiners === 1 ? '' : 's') . ' in so far.';
+
     if ($total === null) {
-        return $joiners === 0
-            ? 'Join to split the cost.'
-            : $joiners . ' household' . ($joiners === 1 ? '' : 's') . ' in on the split.';
+        return $finalized
+            ? $who
+            : $who . ' Split stays a working estimate until we finalize the trip.';
     }
-    $each = $joiners > 0 ? $total / $joiners : $total;
+
+    if (!$finalized) {
+        return 'Group total ' . tftc_money_label($total) . '. ' . $who . ' Per-household split is not locked until we finalize.';
+    }
+
     $count = max(1, $joiners);
-    return '$' . rtrim(rtrim(number_format($each, 2, '.', ''), '0'), '.') . ' each if ' . $count . ' household' . ($count === 1 ? '' : 's') . ' split $' . rtrim(rtrim(number_format($total, 2, '.', ''), '0'), '.');
+    $each = $total / $count;
+    return 'Final split: ' . tftc_money_label($each) . ' each · ' . $count . ' household' . ($count === 1 ? '' : 's') . ' · ' . tftc_money_label($total) . ' total.';
 }
 
 function tftc_flight_title(array $meta, string $fallback): string

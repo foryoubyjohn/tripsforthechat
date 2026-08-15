@@ -7,7 +7,7 @@ $user = require_login();
 $slug = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['slug'] ?? '')) ?? '';
 
 if ($slug === '') {
-    $trip = db_one("SELECT * FROM trips WHERE status = 'planning' ORDER BY id DESC LIMIT 1");
+    $trip = db_one("SELECT * FROM trips ORDER BY FIELD(status, 'planning', 'booked', 'done'), id DESC LIMIT 1");
 } else {
     $trip = db_one('SELECT * FROM trips WHERE slug = ?', [$slug]);
 }
@@ -122,6 +122,7 @@ foreach ($rsvps as $row) {
 }
 
 $invite = is_admin($user) ? setting('invite_code', '') : null;
+$tripFinalized = ($trip['status'] ?? '') === 'booked';
 $categories = tftc_categories();
 $posters = ['lodging' => 'coast', 'flights' => 'city', 'transport' => 'mesa', 'activities' => 'jazz'];
 
@@ -136,7 +137,12 @@ require __DIR__ . '/includes/header.php';
         <p class="eyebrow"><?= e($trip['destination']) ?> · <?= e($trip['when_label']) ?></p>
         <h1><?= e($trip['title']) ?></h1>
         <p class="lede"><?= e($trip['summary']) ?></p>
-        <p class="lede">Two jobs on this page: put in <strong>your itinerary</strong> (your flight or the car you are bringing), then <strong>join the group pieces</strong> — the house, the shared van, the park days. Everyone books their own flight. The house and the van are split among whoever joins.</p>
+        <p class="lede">Two jobs on this page: put in <strong>your itinerary</strong> (your flight or the car you are bringing), then <strong>join the group pieces</strong> — the house, the shared van, the park days. Everyone books their own flight. The house and the van are split among whoever joins — that number stays a working estimate until we finalize the trip.</p>
+        <?php if ($tripFinalized): ?>
+            <p class="flash flash-ok">This trip is finalized. House and van splits below are locked.</p>
+        <?php else: ?>
+            <p class="flash">Joining the house or van is a yes, not a bill. The split will not be locked until we finalize.</p>
+        <?php endif; ?>
     </div>
 </section>
 
@@ -464,7 +470,7 @@ require __DIR__ . '/includes/header.php';
                             $joined = isset($myJoins[$oid]);
                             ?>
                             <?php if (tftc_is_split_category($key)): ?>
-                                <p class="meta"><?= e(tftc_split_label($option, count($joiners))) ?></p>
+                                <p class="meta"><?= e(tftc_split_label($option, count($joiners), $tripFinalized)) ?></p>
                             <?php endif; ?>
                             <?php if ($joiners !== []): ?>
                                 <p class="voters">In: <?= e(implode(', ', array_map(static fn($j) => (string) $j['name'], $joiners))) ?></p>
@@ -503,10 +509,10 @@ require __DIR__ . '/includes/header.php';
                     <input type="hidden" name="category" value="<?= e($key) ?>">
                     <h3><?= e($meta['add']) ?></h3>
                     <?php if ($key === 'lodging'): ?>
-                        <p class="meta">Put the weekly total in the price field. Whoever joins the house splits that number.</p>
+                        <p class="meta">Put the weekly total in the price field. People can join now. The per-household split stays an estimate until we finalize.</p>
                     <?php endif; ?>
                     <?php if ($key === 'transport'): ?>
-                        <p class="meta">The shared van. Paste the Hotwire facts. Whoever joins splits the total.</p>
+                        <p class="meta">The shared van. Paste the Hotwire facts. People can join now. The split stays an estimate until we finalize.</p>
                         <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>
                         <label>
                             <span>Quote link</span>
@@ -541,12 +547,20 @@ require __DIR__ . '/includes/header.php';
     </section>
 <?php endforeach; ?>
 
-<?php if ($invite): ?>
+<?php if (is_admin($user)): ?>
     <section class="section section-alt">
         <div class="wrap narrow">
-            <h2>Invite code</h2>
-            <p>Share this in the group chat. Family and extras can use it too.</p>
-            <p class="invite-code"><?= e($invite) ?></p>
+            <?php if ($invite): ?>
+                <h2>Invite code</h2>
+                <p>Share this in the group chat. Family and extras can use it too.</p>
+                <p class="invite-code"><?= e($invite) ?></p>
+            <?php endif; ?>
+            <form method="post" action="/actions/finalize.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="trip_id" value="<?= (int) $trip['id'] ?>">
+                <p class="meta"><?= $tripFinalized ? 'Unlock the trip if the plan changes. Splits go back to estimates.' : 'Finalize only when the house and van are set. That locks the per-household split.' ?></p>
+                <button class="btn <?= $tripFinalized ? 'btn-ghost' : 'btn-primary' ?>" type="submit"><?= $tripFinalized ? 'Reopen the trip' : 'Finalize the trip' ?></button>
+            </form>
         </div>
     </section>
 <?php endif; ?>

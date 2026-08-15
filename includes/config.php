@@ -59,7 +59,7 @@ function tftc_categories(): array
     return [
         'lodging' => [
             'label' => 'Places to stay',
-            'hint' => 'One large Airbnb, or a few houses on the same street. Join the house you want — the cost splits among whoever is in.',
+            'hint' => 'One large Airbnb, or a few houses on the same street. Join the house you want. The split stays an estimate until we finalize.',
             'add' => 'Add a place to stay',
             'title' => 'House or listing name',
             'title_ph' => '9-bed house near the parks',
@@ -124,7 +124,7 @@ function tftc_categories(): array
         ],
         'transport' => [
             'label' => 'Group van',
-            'hint' => 'One shared rental for airport runs and park hops. Join it to split the cost. Personal cars live on your itinerary.',
+            'hint' => 'One shared rental for airport runs and park hops. Join it to share the cost — the split stays an estimate until we finalize. Personal cars live on your itinerary.',
             'purpose' => 'group',
             'add' => 'Add the group van',
             'title' => 'Van, car, or airport plan',
@@ -134,7 +134,7 @@ function tftc_categories(): array
             'facts' => 'Cost, seats, pickup',
             'facts_ph' => '$45/day · 15 seats · MCO pickup',
             'why' => 'Why this one',
-            'why_ph' => 'Covers airport day and park hops. Cost splits among whoever joins.',
+            'why_ph' => 'Covers airport day and park hops. Split stays an estimate until we finalize.',
             'link_label' => 'Open quote',
         ],
         'activities' => [
