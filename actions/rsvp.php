@@ -46,14 +46,32 @@ if ($trip === null || !in_array($status, ['going', 'maybe', 'not_going'], true) 
 
 $adults = max(1, min(20, $adults));
 $kids = max(0, min(20, $kids));
-$travelSeats = $travelMode === 'driving' ? max(0, min(20, $travelSeats)) : 0;
-if (in_array($travelMode, ['undecided', 'local'], true)) {
+$travelSeats = in_array($travelMode, ['driving', 'local'], true) ? max(0, min(20, $travelSeats)) : 0;
+$itinerary = [];
+if ($travelMode === 'flying') {
+    $flight = tftc_collect_meta(tftc_flight_fields(), $_POST, 'flight_');
+    if ($flight !== []) {
+        $itinerary['flight'] = $flight;
+    }
+    if ($travelFrom === '' && !empty($flight['from_airport'])) {
+        $travelFrom = (string) $flight['from_airport'];
+    }
+}
+if (in_array($travelMode, ['driving', 'local'], true)) {
+    $car = tftc_collect_meta(tftc_personal_car_fields(), $_POST, 'car_');
+    if ($car !== []) {
+        $itinerary['car'] = $car;
+    }
+}
+if ($travelMode === 'undecided') {
     $travelFrom = '';
     $travelDetail = '';
     $travelSeats = 0;
+    $itinerary = [];
 }
 if ($travelMode === 'local') {
     $needsPickup = 0;
+    $travelFrom = $travelFrom !== '' ? $travelFrom : 'Florida';
 }
 if ($advancedParty !== 1) {
     $roles = [];
@@ -76,8 +94,8 @@ db_query(
     'INSERT INTO rsvps (
         trip_id, user_id, status, adults, kids, notes,
         travel_mode, travel_from, travel_seats, travel_detail,
-        home_base, needs_pickup, advanced_party, advanced_roles, arrive_label
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        home_base, needs_pickup, advanced_party, advanced_roles, arrive_label, itinerary
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
         status = VALUES(status),
         adults = VALUES(adults),
@@ -91,7 +109,8 @@ db_query(
         needs_pickup = VALUES(needs_pickup),
         advanced_party = VALUES(advanced_party),
         advanced_roles = VALUES(advanced_roles),
-        arrive_label = VALUES(arrive_label)',
+        arrive_label = VALUES(arrive_label),
+        itinerary = VALUES(itinerary)',
     [
         $tripId,
         $user['id'],
@@ -108,6 +127,7 @@ db_query(
         $advancedParty,
         $roles === [] ? null : implode(',', $roles),
         $arriveLabel === '' ? null : $arriveLabel,
+        $itinerary === [] ? null : json_encode($itinerary, JSON_UNESCAPED_SLASHES),
     ]
 );
 

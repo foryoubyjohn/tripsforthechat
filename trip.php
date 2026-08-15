@@ -86,6 +86,41 @@ foreach ($options as $option) {
     $byCategory[$option['category']][] = $option;
 }
 
+$joinsByOption = [];
+$myJoins = [];
+if ($options !== []) {
+    $ids = array_map(static fn($o) => (int) $o['id'], $options);
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $joinRows = db_all(
+        "SELECT j.option_id, j.user_id, u.name
+         FROM option_joins j JOIN users u ON u.id = j.user_id
+         WHERE j.option_id IN ({$placeholders})
+         ORDER BY u.name",
+        $ids
+    );
+    foreach ($joinRows as $join) {
+        $joinsByOption[(int) $join['option_id']][] = $join;
+        if ((int) $join['user_id'] === (int) $user['id']) {
+            $myJoins[(int) $join['option_id']] = true;
+        }
+    }
+}
+
+$flyers = [];
+$cars = [];
+foreach ($rsvps as $row) {
+    if ($row['status'] === 'not_going') {
+        continue;
+    }
+    $itin = tftc_rsvp_itinerary($row);
+    if (($row['travel_mode'] ?? '') === 'flying' || !empty($itin['flight'])) {
+        $flyers[] = $row;
+    }
+    if (!empty($itin['car']) || in_array($row['travel_mode'] ?? '', ['driving', 'local'], true)) {
+        $cars[] = $row;
+    }
+}
+
 $invite = is_admin($user) ? setting('invite_code', '') : null;
 $categories = tftc_categories();
 $posters = ['lodging' => 'coast', 'flights' => 'city', 'transport' => 'mesa', 'activities' => 'jazz'];
@@ -101,6 +136,7 @@ require __DIR__ . '/includes/header.php';
         <p class="eyebrow"><?= e($trip['destination']) ?> · <?= e($trip['when_label']) ?></p>
         <h1><?= e($trip['title']) ?></h1>
         <p class="lede"><?= e($trip['summary']) ?></p>
+        <p class="lede">Two jobs on this page: put in <strong>your itinerary</strong> (your flight or the car you are bringing), then <strong>join the group pieces</strong> — the house, the shared van, the park days. Everyone books their own flight. The van is rented once and split.</p>
     </div>
 </section>
 
@@ -150,8 +186,8 @@ require __DIR__ . '/includes/header.php';
         <form class="panel contact-form" method="post" action="/actions/rsvp.php" data-mode-form>
             <?= csrf_field() ?>
             <input type="hidden" name="trip_id" value="<?= $tripId ?>">
-            <h2>Your RSVP</h2>
-            <p class="meta">Count yourself, your family, and anyone you are bringing who is not in the chat.</p>
+            <h2>Your itinerary</h2>
+            <p class="meta">Your household, your flight or drive. Group things — the house, the van, park days — are below. Join those separately.</p>
             <fieldset class="choice-row">
                 <legend>Where are you coming from?</legend>
                 <?php foreach (tftc_home_bases() as $value => $info): ?>
@@ -190,7 +226,9 @@ require __DIR__ . '/includes/header.php';
                         </label>
                     <?php endforeach; ?>
                 </div>
+                <?php $mineItin = tftc_rsvp_itinerary($mine ?? []); ?>
                 <div data-mode="driving"<?= (($mine['travel_mode'] ?? 'undecided') === 'driving') ? '' : ' hidden' ?>>
+                    <p class="meta">Your personal car. The group van is a separate shared rental below.</p>
                     <label>
                         <span>Leaving from</span>
                         <input type="text" name="travel_from" maxlength="120" placeholder="Montgomery" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_from'] ?? '') : '')) ?>">
@@ -201,21 +239,25 @@ require __DIR__ . '/includes/header.php';
                     </label>
                     <label>
                         <span>Leave day or meetup</span>
-                        <input type="text" name="travel_detail" maxlength="240" placeholder="Thursday 7am, can stop in Dothan" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_detail'] ?? '') : '')) ?>">
+                        <input type="text" name="travel_detail" maxlength="240" placeholder="Thursday 7am" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'driving' ? ($mine['travel_detail'] ?? '') : '')) ?>">
                     </label>
+                    <?php tftc_render_compare_fields(tftc_personal_car_fields(), 'car_', $mineItin['car'] ?? []); ?>
                 </div>
                 <div data-mode="flying"<?= (($mine['travel_mode'] ?? '') === 'flying') ? '' : ' hidden' ?>>
+                    <p class="meta">Everyone books their own flight. Put yours here so the advanced party knows when to be at MCO.</p>
+                    <?php tftc_render_compare_fields(tftc_flight_fields(), 'flight_', $mineItin['flight'] ?? []); ?>
                     <label>
-                        <span>Home airport</span>
-                        <input type="text" name="travel_from" maxlength="120" placeholder="JFK, LGA, or EWR" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_from'] ?? '') : '')) ?>">
-                    </label>
-                    <label>
-                        <span>Date window or flight notes</span>
+                        <span>Date window or extra notes</span>
                         <input type="text" name="travel_detail" maxlength="240" placeholder="Thu–Mon, open to Saturday return" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'flying' ? ($mine['travel_detail'] ?? '') : '')) ?>">
                     </label>
                 </div>
                 <div data-mode="local"<?= (($mine['travel_mode'] ?? '') === 'local') ? '' : ' hidden' ?>>
-                    <p class="meta">You’re already in Florida. Mark if you can help the advanced party with pickups or getting people around.</p>
+                    <p class="meta">You’re already in Florida and driving up. Note the car you’ll bring — it sits alongside the group van.</p>
+                    <?php tftc_render_compare_fields(tftc_personal_car_fields(), 'car_', $mineItin['car'] ?? []); ?>
+                    <label>
+                        <span>Extra seats you can offer</span>
+                        <input type="number" name="travel_seats" min="0" max="20" value="<?= e((string) (($mine['travel_mode'] ?? '') === 'local' ? ($mine['travel_seats'] ?? '0') : '0')) ?>">
+                    </label>
                 </div>
                 <div data-mode="other"<?= (($mine['travel_mode'] ?? '') === 'other') ? '' : ' hidden' ?>>
                     <label>
@@ -304,7 +346,57 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<section class="section section-alt" id="arrivals">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Personal itineraries</p>
+            <h2>Everyone’s own flight or car. Not a group vote.</h2>
+        </div>
+        <div class="board-grid">
+            <div>
+                <h3>Flights into MCO</h3>
+                <?php if ($flyers === []): ?>
+                    <p class="meta">No personal flights posted yet. New York folks add theirs on the itinerary form.</p>
+                <?php endif; ?>
+                <?php foreach ($flyers as $row): ?>
+                    <?php $flight = tftc_rsvp_itinerary($row)['flight'] ?? []; ?>
+                    <article class="option-card">
+                        <div class="option-body">
+                            <p class="mode-badge"><?= e($row['name']) ?><?php if ((int) ($row['needs_pickup'] ?? 0) === 1): ?> · needs pickup<?php endif; ?></p>
+                            <?php if ($flight !== []): ?>
+                                <?php tftc_render_flight_card($flight); ?>
+                            <?php else: ?>
+                                <p><?= e(tftc_travel_summary($row)) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+            <div>
+                <h3>Personal cars</h3>
+                <p class="meta">Alabama driving in, Florida driving up. These sit next to the group van.</p>
+                <?php if ($cars === []): ?>
+                    <p class="meta">No personal cars posted yet.</p>
+                <?php endif; ?>
+                <ul class="people">
+                    <?php foreach ($cars as $row): ?>
+                        <?php $car = tftc_rsvp_itinerary($row)['car'] ?? []; ?>
+                        <li>
+                            <strong><?= e($row['name']) ?></strong>
+                            <span><?= e(tftc_travel_summary($row)) ?></span>
+                            <?php if ($car !== []): ?>
+                                <span><?= e(trim(($car['car'] ?? '') . ((isset($car['seats']) && $car['seats'] !== '') ? ' · ' . $car['seats'] . ' seats' : ''))) ?></span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
 <?php foreach ($categories as $key => $meta): ?>
+    <?php if (($meta['purpose'] ?? 'group') !== 'group') { continue; } ?>
     <section class="section" id="<?= e($key) ?>">
         <div class="wrap">
             <div class="section-head">
@@ -367,15 +459,32 @@ require __DIR__ . '/includes/header.php';
                                 <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($linkLabel) ?></a></p>
                             <?php endif; ?>
                             <p class="meta">Added by <?= e((string) $option['author']) ?></p>
+                            <?php
+                            $joiners = $joinsByOption[$oid] ?? [];
+                            $joined = isset($myJoins[$oid]);
+                            ?>
+                            <?php if ($key === 'transport'): ?>
+                                <p class="meta"><?= e(tftc_split_label($option, count($joiners))) ?></p>
+                            <?php endif; ?>
+                            <?php if ($joiners !== []): ?>
+                                <p class="voters">In: <?= e(implode(', ', array_map(static fn($j) => (string) $j['name'], $joiners))) ?></p>
+                            <?php endif; ?>
                             <?php if ($voters !== []): ?>
                                 <p class="voters">Voted: <?= e(implode(', ', array_map(static fn($v) => (string) $v['name'], $voters))) ?></p>
                             <?php endif; ?>
                             <div class="option-actions">
-                                <form method="post" action="/actions/vote.php">
+                                <form method="post" action="/actions/join.php">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="option_id" value="<?= $oid ?>">
-                                    <button class="btn <?= $voted ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $voted ? 'Voted' : 'Vote' ?></button>
+                                    <button class="btn <?= $joined ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $joined ? 'Joined' : ($key === 'transport' ? 'Join the split' : 'Join') ?></button>
                                 </form>
+                                <?php if ($key !== 'transport'): ?>
+                                    <form method="post" action="/actions/vote.php">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="option_id" value="<?= $oid ?>">
+                                        <button class="btn <?= $voted ? 'btn-primary' : 'btn-ghost' ?>" type="submit"><?= $voted ? 'Voted' : 'Vote' ?></button>
+                                    </form>
+                                <?php endif; ?>
                                 <?php if (is_admin($user)): ?>
                                     <form method="post" action="/actions/choose.php">
                                         <?= csrf_field() ?>
@@ -388,74 +497,21 @@ require __DIR__ . '/includes/header.php';
                     </article>
                 <?php endforeach; ?>
 
-                <form class="option-card add-card contact-form" method="post" action="/actions/option-add.php"<?= $key === 'flights' ? ' data-mode-form' : '' ?>>
+                <form class="option-card add-card contact-form" method="post" action="/actions/option-add.php">
                     <?= csrf_field() ?>
                     <input type="hidden" name="trip_id" value="<?= $tripId ?>">
                     <input type="hidden" name="category" value="<?= e($key) ?>">
                     <h3><?= e($meta['add']) ?></h3>
-                    <?php if ($key === 'flights'): ?>
-                        <label>
-                            <span>How people get there</span>
-                            <select name="travel_mode" data-mode-select required>
-                                <option value="driving">Driving</option>
-                                <option value="flying">Flying</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </label>
-                        <?php foreach ($meta['modes'] as $modeKey => $modeMeta): ?>
-                            <div data-mode="<?= e($modeKey) ?>"<?= $modeKey === 'driving' ? '' : ' hidden' ?>>
-                                <?php if ($modeKey === 'flying'): ?>
-                                    <p class="meta">Copy the useful bits from Kayak or similar — airline, times, airports, price.</p>
-                                    <?php tftc_render_compare_fields(tftc_flight_fields()); ?>
-                                    <label>
-                                        <span>Fare link</span>
-                                        <input type="url" name="url" maxlength="500" placeholder="https://www.kayak.com/…">
-                                    </label>
-                                    <label>
-                                        <span>Who this works for</span>
-                                        <textarea name="details" rows="2" maxlength="2000" placeholder="Works for the Alabama crew. Avoids Sunday night departures."></textarea>
-                                    </label>
-                                <?php elseif ($modeKey === 'driving'): ?>
-                                    <p class="meta">A convoy, or a van you would rent to drive down. Same facts as a Hotwire listing help people vote.</p>
-                                    <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>
-                                    <label>
-                                        <span>Quote or map link</span>
-                                        <input type="url" name="url" maxlength="500" placeholder="https://vacation.hotwire.com/…">
-                                    </label>
-                                    <label>
-                                        <span>Who can ride along</span>
-                                        <textarea name="details" rows="2" maxlength="2000" placeholder="Leaving Montgomery Thursday 7am. Room for two more households."></textarea>
-                                    </label>
-                                <?php else: ?>
-                                    <label>
-                                        <span><?= e($modeMeta['title']) ?></span>
-                                        <input type="text" name="title" maxlength="180" placeholder="<?= e($modeMeta['title_ph']) ?>">
-                                    </label>
-                                    <label>
-                                        <span><?= e($modeMeta['url']) ?></span>
-                                        <input type="url" name="url" maxlength="500" placeholder="<?= e($modeMeta['url_ph']) ?>">
-                                    </label>
-                                    <label>
-                                        <span><?= e($modeMeta['facts']) ?></span>
-                                        <input type="text" name="price_note" maxlength="180" placeholder="<?= e($modeMeta['facts_ph']) ?>">
-                                    </label>
-                                    <label>
-                                        <span><?= e($modeMeta['why']) ?></span>
-                                        <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($modeMeta['why_ph']) ?>"></textarea>
-                                    </label>
-                                <?php endif; ?>
-                            </div>
-                        <?php endforeach; ?>
-                    <?php elseif ($key === 'transport'): ?>
-                        <p class="meta">Paste the facts from Hotwire or the rental site so people can compare vans side by side.</p>
+                    <?php if ($key === 'transport'): ?>
+                        <p class="meta">The shared van. Paste the Hotwire facts. Whoever joins splits the total.</p>
                         <?php tftc_render_compare_fields(tftc_vehicle_fields()); ?>
                         <label>
                             <span>Quote link</span>
                             <input type="url" name="url" maxlength="500" placeholder="https://vacation.hotwire.com/…">
                         </label>
                         <label>
-                            <span>Why this one</span>
-                            <textarea name="details" rows="2" maxlength="2000" placeholder="Covers airport day and park hops. John can drive one."></textarea>
+                            <span>Notes</span>
+                            <textarea name="details" rows="2" maxlength="2000" placeholder="Airport runs and park hops. Personal cars still come too."></textarea>
                         </label>
                     <?php else: ?>
                         <label>

@@ -43,16 +43,59 @@ function tftc_option_meta(array $option): array
     return is_array($data) ? $data : [];
 }
 
-function tftc_collect_meta(array $fields, array $source): array
+function tftc_personal_car_fields(): array
+{
+    return [
+        'car' => ['What you are bringing', 'Honda Pilot / my truck'],
+        'seats' => ['Seats in the car', '7'],
+    ];
+}
+
+function tftc_collect_meta(array $fields, array $source, string $prefix = ''): array
 {
     $meta = [];
     foreach (array_keys($fields) as $key) {
-        $value = trim((string) ($source[$key] ?? ''));
+        $value = trim((string) ($source[$prefix . $key] ?? $source[$key] ?? ''));
         if ($value !== '') {
             $meta[$key] = substr($value, 0, 80);
         }
     }
     return $meta;
+}
+
+function tftc_rsvp_itinerary(array $row): array
+{
+    $raw = $row['itinerary'] ?? null;
+    if (!is_string($raw) || $raw === '') {
+        return [];
+    }
+    $data = json_decode($raw, true);
+    return is_array($data) ? $data : [];
+}
+
+function tftc_parse_money(?string $raw): ?float
+{
+    if ($raw === null || $raw === '') {
+        return null;
+    }
+    if (preg_match('/([0-9]+(?:\.[0-9]{1,2})?)/', str_replace(',', '', $raw), $match) !== 1) {
+        return null;
+    }
+    return (float) $match[1];
+}
+
+function tftc_split_label(array $option, int $joiners): string
+{
+    $meta = tftc_option_meta($option);
+    $total = tftc_parse_money($meta['price_total'] ?? null) ?? tftc_parse_money($option['price_note'] ?? null);
+    if ($total === null) {
+        return $joiners === 0
+            ? 'Join to split the rental.'
+            : $joiners . ' household' . ($joiners === 1 ? '' : 's') . ' in on the split.';
+    }
+    $each = $joiners > 0 ? $total / $joiners : $total;
+    $count = max(1, $joiners);
+    return '$' . rtrim(rtrim(number_format($each, 2, '.', ''), '0'), '.') . ' each if ' . $count . ' household' . ($count === 1 ? '' : 's') . ' split $' . rtrim(rtrim(number_format($total, 2, '.', ''), '0'), '.');
 }
 
 function tftc_flight_title(array $meta, string $fallback): string
@@ -94,12 +137,12 @@ function tftc_vehicle_price(array $meta): string
     return $day !== '' ? $day . '/day' : $total;
 }
 
-function tftc_render_compare_fields(array $fields): void
+function tftc_render_compare_fields(array $fields, string $prefix = '', array $values = []): void
 {
     echo '<div class="field-row field-row-3">';
     foreach ($fields as $name => $field) {
         echo '<label><span>' . e($field[0]) . '</span>';
-        echo '<input type="text" name="' . e($name) . '" maxlength="80" placeholder="' . e($field[1]) . '">';
+        echo '<input type="text" name="' . e($prefix . $name) . '" maxlength="80" placeholder="' . e($field[1]) . '" value="' . e((string) ($values[$name] ?? '')) . '">';
         echo '</label>';
     }
     echo '</div>';

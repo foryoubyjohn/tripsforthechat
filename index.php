@@ -39,13 +39,13 @@ require __DIR__ . '/includes/header.php';
     <div class="wrap split">
         <div>
             <p class="eyebrow">What this is for</p>
-            <h2>Houses, flights, rides, and park days — on one page.</h2>
-            <p>Drop in Airbnb links. Compare an 8-bedroom with two smaller houses down the block. Vote. Same thing for flights, vans, and which days we do Universal or SeaWorld.</p>
+            <h2>Your itinerary. Then the group pieces.</h2>
+            <p>Everyone books their own flight. Alabama and Florida bring personal cars. The group van is rented once and split. The house and park days are the other things you join.</p>
         </div>
         <ol class="rules">
+            <li><strong>Your details.</strong> Household, where you are coming from, your flight or the car you are bringing.</li>
+            <li><strong>Join the group options.</strong> The house, the shared van, the park days. The van cost splits among whoever joins.</li>
             <li><strong>Invite only.</strong> The code lives in the group chat. Family and extras can join with it too.</li>
-            <li><strong>RSVP with headcount.</strong> Say if you are in, where you are coming from, and whether you can be on the advanced party.</li>
-            <li><strong>Vote on real options.</strong> Whoever finds a listing or a flight window can add it. Everyone else votes.</li>
         </ol>
     </div>
 </section>

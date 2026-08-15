@@ -24,6 +24,7 @@ $alters = [
         'advanced_party' => 'advanced_party TINYINT(1) NOT NULL DEFAULT 0',
         'advanced_roles' => 'advanced_roles VARCHAR(180) NULL',
         'arrive_label' => 'arrive_label VARCHAR(120) NULL',
+        'itinerary' => 'itinerary TEXT NULL',
     ],
 ];
 
@@ -39,3 +40,13 @@ foreach ($alters as $table => $columns) {
         }
     }
 }
+
+$pdo->exec(
+    'CREATE TABLE IF NOT EXISTS option_joins (
+      option_id INT UNSIGNED NOT NULL,
+      user_id INT UNSIGNED NOT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (option_id, user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+);
+echo "option_joins ready\n";

@@ -16,6 +16,14 @@ if ($sql === false) {
 }
 
 $pdo->exec($sql);
+$pdo->exec(
+    'CREATE TABLE IF NOT EXISTS option_joins (
+      option_id INT UNSIGNED NOT NULL,
+      user_id INT UNSIGNED NOT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (option_id, user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+);
 
 $alters = [
     'options' => [
@@ -32,6 +40,7 @@ $alters = [
         'advanced_party' => 'advanced_party TINYINT(1) NOT NULL DEFAULT 0',
         'advanced_roles' => 'advanced_roles VARCHAR(180) NULL',
         'arrive_label' => 'arrive_label VARCHAR(120) NULL',
+        'itinerary' => 'itinerary TEXT NULL',
     ],
 ];
 foreach ($alters as $table => $columns) {
@@ -50,7 +59,7 @@ if ($invite === null || $invite === '') {
     db_query('INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)', ['invite_code', $invite]);
 }
 
-$tripSummary = 'Most of the chat is coming from New York. Some of us already live in Florida. Alabama drives in. We want one neighborhood — a big Airbnb or a few houses on the same street — and an advanced party there early to pick people up from the airport, set the house up, and get everyone around.';
+$tripSummary = 'Most of the chat flies in from New York — everyone books their own flight. Some of us already live in Florida and will drive up. Alabama drives in. We want one neighborhood, a shared van for group travel (cost split), personal cars alongside it, and an advanced party there early for airport pickups and setup.';
 $trip = db_one('SELECT id FROM trips WHERE slug = ?', ['orlando-2027']);
 if ($trip === null) {
     db_insert(
