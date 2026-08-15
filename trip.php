@@ -189,7 +189,7 @@ require __DIR__ . '/includes/header.php';
                                 <p><?= nl2br(e((string) $option['details'])) ?></p>
                             <?php endif; ?>
                             <?php if (!empty($option['url'])): ?>
-                                <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer">Open listing</a></p>
+                                <p><a href="<?= e((string) $option['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($meta['link_label']) ?></a></p>
                             <?php endif; ?>
                             <p class="meta">Added by <?= e((string) $option['author']) ?></p>
                             <?php if ($voters !== []): ?>
@@ -217,22 +217,22 @@ require __DIR__ . '/includes/header.php';
                     <?= csrf_field() ?>
                     <input type="hidden" name="trip_id" value="<?= $tripId ?>">
                     <input type="hidden" name="category" value="<?= e($key) ?>">
-                    <h3>Add a <?= e(strtolower($meta['label'])) ?> option</h3>
+                    <h3><?= e($meta['add']) ?></h3>
                     <label>
-                        <span>Title</span>
-                        <input type="text" name="title" required maxlength="180" placeholder="9-bed house near the parks">
+                        <span><?= e($meta['title']) ?></span>
+                        <input type="text" name="title" required maxlength="180" placeholder="<?= e($meta['title_ph']) ?>">
                     </label>
                     <label>
-                        <span>Link</span>
-                        <input type="url" name="url" maxlength="500" placeholder="https://www.airbnb.com/rooms/…">
+                        <span><?= e($meta['url']) ?></span>
+                        <input type="url" name="url" maxlength="500" placeholder="<?= e($meta['url_ph']) ?>">
                     </label>
                     <label>
-                        <span>Price, rooms, or other numbers</span>
-                        <input type="text" name="price_note" maxlength="180" placeholder="$4,200 / week · 9 bedrooms · sleeps 22">
+                        <span><?= e($meta['facts']) ?></span>
+                        <input type="text" name="price_note" maxlength="180" placeholder="<?= e($meta['facts_ph']) ?>">
                     </label>
                     <label>
-                        <span>Why this one</span>
-                        <textarea name="details" rows="3" maxlength="2000" placeholder="Same street as the other house, pool, two living rooms…"></textarea>
+                        <span><?= e($meta['why']) ?></span>
+                        <textarea name="details" rows="3" maxlength="2000" placeholder="<?= e($meta['why_ph']) ?>"></textarea>
                     </label>
                     <button class="btn btn-primary" type="submit">Add option</button>
                 </form>
